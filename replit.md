@@ -52,23 +52,31 @@ Time tracking and billing app built with Expo (React Native).
 
 ### Screens
 - `app/(tabs)/index.tsx` — Home: date/time display, client selector, Start Timer / Specify Time / Cancel buttons, manual time with billing rules + mandatory notes
-- `app/timer.tsx` — Timer: live elapsed time, pause/resume with optional reason, stop with mandatory notes modal, billing rules applied
+- `app/timer.tsx` — Timer: live elapsed time, pause/resume with optional reason, stop with session details (notes, expenses, travel, client switch), billing rules applied
 - `app/(tabs)/clients.tsx` — Clients: list view with add/delete, FAB for new client, GPS coordinate input with "Use current location" button
-- `app/(tabs)/summary.tsx` — Summary: stats cards (billable time, earnings, entries), time entry list with notes and pause badges
-- `app/(tabs)/settings.tsx` — Settings: location monitoring toggle, Supabase sync, export, clear data
+- `app/(tabs)/summary.tsx` — Summary: All/Monthly filter, month picker, stats cards (billable, earned, entries, expenses), entry cards with avatar/rate/extras, export FAB, long-press delete
+- `app/(tabs)/settings.tsx` — Settings: Manage Clients (add/edit/delete with GPS), Onsite Services CRUD, Predefined Notes CRUD, Send Monthly Report (xlsx email), Location Monitoring, Share App, Email Developer, Clear Data
 
 ### Key Files
 - `constants/colors.ts` — Global theme colors
-- `contexts/TimerContext.tsx` — Timer state with pause/resume, time entries persistence, Supabase sync
+- `contexts/TimerContext.tsx` — Timer state with pause/resume, time entries persistence, predefined notes CRUD, Supabase sync
 - `contexts/ClientsContext.tsx` — Client CRUD with AsyncStorage
 - `contexts/LocationContext.tsx` — Foreground location monitoring, proximity detection, cooldown after dismissal
+- `contexts/ServicesContext.tsx` — Onsite services CRUD with AsyncStorage
 - `components/ClientSelector.tsx` — Searchable client picker modal
 - `components/ManualTimeModal.tsx` — Manual start/end time entry
-- `components/NotesModal.tsx` — Mandatory notes on timer stop with predefined note chips + free text
+- `components/NotesModal.tsx` — Session details: mandatory notes, expenses, travel time, client switcher with grand total
 - `components/ProximityAlert.tsx` — "You are near [Client]. Start timer?" popup
 - `lib/supabase.ts` — Lazy-init Supabase client (graceful fallback when not configured)
 - `lib/billing.ts` — Rounding rules (start down 15min, end up 15min), 30min increments, 2h minimum billable
+- `lib/exportReport.ts` — xlsx generation, file save/share, email via expo-mail-composer
 - `lib/types.ts` — TypeScript interfaces (Client, TimeEntry, PauseEntry, PredefinedNote, Service)
+
+### Dependencies Added
+- `xlsx` — Excel file generation (.xlsx format)
+- `expo-file-system` — Write generated files to cache
+- `expo-sharing` — Share files via system share sheet
+- `expo-mail-composer` — Compose emails with file attachments
 
 ### Supabase Schema
 SQL schema at `supabase/schema.sql` with tables:

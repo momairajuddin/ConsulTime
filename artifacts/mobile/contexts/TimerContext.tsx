@@ -30,14 +30,18 @@ interface TimerContextValue {
   resetTimer: () => void;
   timeEntries: TimeEntry[];
   addTimeEntry: (entry: TimeEntry) => void;
+  deleteTimeEntry: (id: string) => void;
   saveTimeEntryToSupabase: (entry: TimeEntry) => Promise<boolean>;
   predefinedNotes: string[];
+  addPredefinedNote: (note: string) => void;
+  deletePredefinedNote: (note: string) => void;
 }
 
 const TimerContext = createContext<TimerContextValue | null>(null);
 
 const TIMER_STORAGE_KEY = "@timer_state_v2";
 const ENTRIES_STORAGE_KEY = "@time_entries";
+const NOTES_STORAGE_KEY = "@predefined_notes";
 
 const DEFAULT_PREDEFINED_NOTES = [
   "Regular session",
@@ -61,7 +65,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     selectedClient: null,
   });
   const [timeEntries, setTimeEntries] = useState<TimeEntry[]>([]);
-  const [predefinedNotes] = useState<string[]>(DEFAULT_PREDEFINED_NOTES);
+  const [predefinedNotes, setPredefinedNotes] = useState<string[]>(DEFAULT_PREDEFINED_NOTES);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -73,12 +77,16 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
   const loadPersistedState = async () => {
     try {
-      const [timerJson, entriesJson] = await Promise.all([
+      const [timerJson, entriesJson, notesJson] = await Promise.all([
         AsyncStorage.getItem(TIMER_STORAGE_KEY),
         AsyncStorage.getItem(ENTRIES_STORAGE_KEY),
+        AsyncStorage.getItem(NOTES_STORAGE_KEY),
       ]);
       if (entriesJson) {
         setTimeEntries(JSON.parse(entriesJson));
+      }
+      if (notesJson) {
+        setPredefinedNotes(JSON.parse(notesJson));
       }
       if (timerJson) {
         const saved = JSON.parse(timerJson);
@@ -319,6 +327,37 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     saveTimeEntryToSupabase(entry);
   }, [saveTimeEntryToSupabase]);
 
+  const deleteTimeEntry = useCallback((id: string) => {
+    setTimeEntries((prev) => {
+      const next = prev.filter((e) => e.id !== id);
+      persistEntries(next);
+      return next;
+    });
+  }, []);
+
+  const persistNotes = async (notes: string[]) => {
+    try {
+      await AsyncStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
+    } catch {}
+  };
+
+  const addPredefinedNote = useCallback((note: string) => {
+    setPredefinedNotes((prev) => {
+      if (prev.includes(note)) return prev;
+      const next = [...prev, note];
+      persistNotes(next);
+      return next;
+    });
+  }, []);
+
+  const deletePredefinedNote = useCallback((note: string) => {
+    setPredefinedNotes((prev) => {
+      const next = prev.filter((n) => n !== note);
+      persistNotes(next);
+      return next;
+    });
+  }, []);
+
   return (
     <TimerContext.Provider
       value={{
@@ -331,8 +370,11 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         resetTimer,
         timeEntries,
         addTimeEntry,
+        deleteTimeEntry,
         saveTimeEntryToSupabase,
         predefinedNotes,
+        addPredefinedNote,
+        deletePredefinedNote,
       }}
     >
       {children}

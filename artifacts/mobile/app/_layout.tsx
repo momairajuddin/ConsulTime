@@ -18,6 +18,7 @@ import ProximityAlert from "@/components/ProximityAlert";
 import { TimerProvider } from "@/contexts/TimerContext";
 import { ClientsProvider } from "@/contexts/ClientsContext";
 import { LocationProvider } from "@/contexts/LocationContext";
+import { ServicesProvider } from "@/contexts/ServicesContext";
 import Colors from "@/constants/colors";
 
 SplashScreen.preventAutoHideAsync();
@@ -68,12 +69,14 @@ export default function RootLayout() {
           <GestureHandlerRootView>
             <KeyboardProvider>
               <ClientsProvider>
-                <TimerProvider>
-                  <LocationProvider>
-                    <RootLayoutNav />
-                    <ProximityAlert />
-                  </LocationProvider>
-                </TimerProvider>
+                <ServicesProvider>
+                  <TimerProvider>
+                    <LocationProvider>
+                      <RootLayoutNav />
+                      <ProximityAlert />
+                    </LocationProvider>
+                  </TimerProvider>
+                </ServicesProvider>
               </ClientsProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>
