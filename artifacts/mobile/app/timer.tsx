@@ -38,6 +38,7 @@ export default function TimerScreen() {
   const [showPauseReasonModal, setShowPauseReasonModal] = useState(false);
   const [pauseReason, setPauseReason] = useState("");
   const [showClientSwitcher, setShowClientSwitcher] = useState(false);
+  const [showStopConfirm, setShowStopConfirm] = useState(false);
   const [notesModalData, setNotesModalData] = useState<{
     roundedStart: Date;
     roundedEnd: Date;
@@ -80,32 +81,24 @@ export default function TimerScreen() {
   };
 
   const handleStop = () => {
-    Alert.alert(
-      "Stop Timer",
-      "Are you sure you want to stop the timer?",
-      [
-        { text: "No", style: "cancel" },
-        {
-          text: "Yes",
-          style: "destructive",
-          onPress: () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            const result = stopTimer();
-            if (result && client) {
-              setNotesModalData({
-                roundedStart: result.roundedStart,
-                roundedEnd: result.roundedEnd,
-                actualMinutes: result.actualMinutes,
-                billableMinutes: result.billableMinutes,
-                pauses: result.pauses,
-              });
-            } else {
-              router.back();
-            }
-          },
-        },
-      ]
-    );
+    setShowStopConfirm(true);
+  };
+
+  const confirmStop = () => {
+    setShowStopConfirm(false);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const result = stopTimer();
+    if (result && client) {
+      setNotesModalData({
+        roundedStart: result.roundedStart,
+        roundedEnd: result.roundedEnd,
+        actualMinutes: result.actualMinutes,
+        billableMinutes: result.billableMinutes,
+        pauses: result.pauses,
+      });
+    } else {
+      router.back();
+    }
   };
 
   const handleNotesSave = (data: NotesSubmitData) => {
@@ -289,6 +282,23 @@ export default function TimerScreen() {
                 </TouchableOpacity>
               );
             })}
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={showStopConfirm} animationType="fade" transparent>
+        <View style={s.modalOverlay}>
+          <View style={s.pauseModal}>
+            <Text style={s.pauseModalTitle}>Stop Timer</Text>
+            <Text style={s.pauseModalSubtitle}>Are you sure you want to stop the timer?</Text>
+            <View style={s.pauseModalButtons}>
+              <TouchableOpacity style={s.pauseSkipBtn} onPress={() => setShowStopConfirm(false)} activeOpacity={0.8}>
+                <Text style={s.pauseSkipText}>No</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[s.pauseConfirmBtn, { backgroundColor: colors.error }]} onPress={confirmStop} activeOpacity={0.8}>
+                <Text style={s.pauseConfirmText}>Yes, Stop</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
