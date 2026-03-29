@@ -4,6 +4,7 @@ import { Feather } from "@expo/vector-icons";
 import Colors from "@/constants/colors";
 import { useTimer } from "@/contexts/TimerContext";
 import { useClients } from "@/contexts/ClientsContext";
+import { formatDuration } from "@/lib/billing";
 
 export default function SummaryScreen() {
   const { timeEntries } = useTimer();
@@ -11,13 +12,6 @@ export default function SummaryScreen() {
 
   const getClientName = (clientId: string) => {
     return clients.find((c) => c.id === clientId)?.name ?? "Unknown";
-  };
-
-  const formatDuration = (minutes: number) => {
-    const h = Math.floor(minutes / 60);
-    const m = minutes % 60;
-    if (h > 0) return `${h}h ${m}m`;
-    return `${m}m`;
   };
 
   const formatDate = (iso: string) => {
@@ -30,7 +24,7 @@ export default function SummaryScreen() {
     });
   };
 
-  const totalMinutes = timeEntries.reduce((sum, e) => sum + e.duration_minutes, 0);
+  const totalBillableMinutes = timeEntries.reduce((sum, e) => sum + e.billable_minutes, 0);
   const totalAmount = timeEntries.reduce((sum, e) => sum + e.total_amount, 0);
 
   const webTopPadding = Platform.OS === "web" ? 67 : 0;
@@ -40,13 +34,13 @@ export default function SummaryScreen() {
       <View style={styles.statsRow}>
         <View style={styles.statCard}>
           <Feather name="clock" size={20} color={Colors.light.primary} />
-          <Text style={styles.statValue}>{formatDuration(totalMinutes)}</Text>
-          <Text style={styles.statLabel}>Total Time</Text>
+          <Text style={styles.statValue}>{formatDuration(totalBillableMinutes)}</Text>
+          <Text style={styles.statLabel}>Billable</Text>
         </View>
         <View style={styles.statCard}>
           <Feather name="dollar-sign" size={20} color={Colors.light.success} />
           <Text style={styles.statValue}>${totalAmount.toFixed(2)}</Text>
-          <Text style={styles.statLabel}>Total Earned</Text>
+          <Text style={styles.statLabel}>Earned</Text>
         </View>
         <View style={styles.statCard}>
           <Feather name="file-text" size={20} color={Colors.light.warning} />
@@ -72,13 +66,29 @@ export default function SummaryScreen() {
             <View style={styles.entryMeta}>
               <View style={styles.entryMetaItem}>
                 <Feather name="clock" size={13} color={Colors.light.textTertiary} />
-                <Text style={styles.entryMetaText}>{formatDuration(item.duration_minutes)}</Text>
+                <Text style={styles.entryMetaText}>
+                  {formatDuration(item.duration_minutes)} actual / {formatDuration(item.billable_minutes)} billed
+                </Text>
               </View>
               <View style={styles.entryMetaItem}>
                 <Feather name="calendar" size={13} color={Colors.light.textTertiary} />
                 <Text style={styles.entryMetaText}>{formatDate(item.start_time)}</Text>
               </View>
             </View>
+            {item.notes ? (
+              <View style={styles.notesRow}>
+                <Feather name="file-text" size={13} color={Colors.light.textTertiary} />
+                <Text style={styles.notesText} numberOfLines={2}>{item.notes}</Text>
+              </View>
+            ) : null}
+            {item.pauses && item.pauses.length > 0 ? (
+              <View style={styles.pauseBadge}>
+                <Feather name="pause-circle" size={12} color={Colors.light.warning} />
+                <Text style={styles.pauseBadgeText}>
+                  {item.pauses.length} pause{item.pauses.length !== 1 ? "s" : ""}
+                </Text>
+              </View>
+            ) : null}
           </View>
         )}
         ListEmptyComponent={
@@ -144,7 +154,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.surface,
     borderRadius: 14,
     padding: 16,
-    gap: 10,
+    gap: 8,
     borderWidth: 1,
     borderColor: Colors.light.borderLight,
     shadowColor: "#000",
@@ -169,8 +179,7 @@ const styles = StyleSheet.create({
     color: Colors.light.success,
   },
   entryMeta: {
-    flexDirection: "row",
-    gap: 16,
+    gap: 4,
   },
   entryMetaItem: {
     flexDirection: "row",
@@ -181,6 +190,30 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: "Inter_400Regular",
     color: Colors.light.textSecondary,
+  },
+  notesRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 6,
+    paddingTop: 4,
+    borderTopWidth: 1,
+    borderTopColor: Colors.light.borderLight,
+  },
+  notesText: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    color: Colors.light.textSecondary,
+    flex: 1,
+  },
+  pauseBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  pauseBadgeText: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    color: Colors.light.warning,
   },
   emptyState: {
     alignItems: "center",

@@ -29,6 +29,7 @@ create table time_entries (
   billable_minutes integer not null default 0,
   total_amount decimal(10, 2) not null default 0,
   notes text,
+  pauses jsonb not null default '[]'::jsonb,
   travel_time_minutes integer not null default 0,
   expenses decimal(10, 2) not null default 0,
   created_at timestamptz not null default now(),

@@ -2,21 +2,33 @@ import React, { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Platform, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import ClientSelector from "@/components/ClientSelector";
 import ManualTimeModal from "@/components/ManualTimeModal";
+import NotesModal from "@/components/NotesModal";
 import { useTimer } from "@/contexts/TimerContext";
 import { useClients } from "@/contexts/ClientsContext";
+import {
+  roundStartDown,
+  roundEndUp,
+  calculateBillableMinutes,
+  calculateTotalAmount,
+} from "@/lib/billing";
 
 export default function HomeScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const { timerState, selectClient, startTimer, addTimeEntry } = useTimer();
+  const { timerState, selectClient, startTimer, addTimeEntry, predefinedNotes } = useTimer();
   const { clients } = useClients();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [showManualModal, setShowManualModal] = useState(false);
+  const [manualData, setManualData] = useState<{
+    roundedStart: Date;
+    roundedEnd: Date;
+    actualMinutes: number;
+    billableMinutes: number;
+    totalAmount: number;
+  } | null>(null);
 
   useEffect(() => {
     const interval = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -63,29 +75,40 @@ export default function HomeScreen() {
   const handleManualSubmit = (startTime: Date, endTime: Date) => {
     const client = timerState.selectedClient;
     if (!client) return;
-    const durationMs = endTime.getTime() - startTime.getTime();
-    const durationMinutes = Math.round(durationMs / 60000);
-    const rate = client.hourly_rate;
-    const totalAmount = (durationMinutes / 60) * rate;
+
+    const roundedStart = roundStartDown(startTime);
+    const roundedEnd = roundEndUp(endTime);
+    const actualMs = roundedEnd.getTime() - roundedStart.getTime();
+    const actualMinutes = Math.max(1, Math.round(actualMs / 60000));
+    const billableMinutes = calculateBillableMinutes(actualMinutes);
+    const totalAmount = calculateTotalAmount(billableMinutes, client.hourly_rate);
+
+    setShowManualModal(false);
+    setManualData({ roundedStart, roundedEnd, actualMinutes, billableMinutes, totalAmount });
+  };
+
+  const handleManualNotesSave = (notes: string) => {
+    const client = timerState.selectedClient;
+    if (!client || !manualData) return;
 
     addTimeEntry({
       id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
       client_id: client.id,
       service_id: null,
-      start_time: startTime.toISOString(),
-      end_time: endTime.toISOString(),
-      duration_minutes: durationMinutes,
-      billable_minutes: durationMinutes,
-      total_amount: parseFloat(totalAmount.toFixed(2)),
-      notes: null,
+      start_time: manualData.roundedStart.toISOString(),
+      end_time: manualData.roundedEnd.toISOString(),
+      duration_minutes: manualData.actualMinutes,
+      billable_minutes: manualData.billableMinutes,
+      total_amount: manualData.totalAmount,
+      notes,
       travel_time_minutes: 0,
       expenses: 0,
+      pauses: [],
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     });
 
-    setShowManualModal(false);
-    Alert.alert("Time Logged", `${durationMinutes} minutes logged for ${client.name}.`);
+    setManualData(null);
   };
 
   const handleCancel = () => {
@@ -94,6 +117,7 @@ export default function HomeScreen() {
   };
 
   const webTopPadding = Platform.OS === "web" ? 67 : 0;
+  const client = timerState.selectedClient;
 
   return (
     <View style={[styles.container, { paddingTop: webTopPadding }]}>
@@ -106,23 +130,23 @@ export default function HomeScreen() {
         <Text style={styles.sectionLabel}>Client</Text>
         <ClientSelector
           clients={clients}
-          selectedClient={timerState.selectedClient}
+          selectedClient={client}
           onSelect={selectClient}
         />
       </View>
 
-      {timerState.selectedClient != null ? (
+      {client != null ? (
         <View style={styles.clientInfoCard}>
           <View style={styles.clientInfoRow}>
             <Feather name="dollar-sign" size={16} color={Colors.light.primary} />
             <Text style={styles.clientInfoText}>
-              ${timerState.selectedClient?.hourly_rate?.toFixed(2) ?? "0.00"}/hr
+              ${client.hourly_rate?.toFixed(2) ?? "0.00"}/hr
             </Text>
           </View>
-          {timerState.selectedClient?.address ? (
+          {client.address ? (
             <View style={styles.clientInfoRow}>
               <Feather name="map-pin" size={16} color={Colors.light.textSecondary} />
-              <Text style={styles.clientInfoSubtext}>{timerState.selectedClient.address}</Text>
+              <Text style={styles.clientInfoSubtext}>{client.address}</Text>
             </View>
           ) : null}
         </View>
@@ -165,6 +189,21 @@ export default function HomeScreen() {
         onClose={() => setShowManualModal(false)}
         onSubmit={handleManualSubmit}
       />
+
+      {manualData != null && client != null ? (
+        <NotesModal
+          visible
+          onClose={() => setManualData(null)}
+          onSubmit={handleManualNotesSave}
+          predefinedNotes={predefinedNotes}
+          roundedStart={manualData.roundedStart}
+          roundedEnd={manualData.roundedEnd}
+          actualMinutes={manualData.actualMinutes}
+          billableMinutes={manualData.billableMinutes}
+          totalAmount={manualData.totalAmount}
+          clientName={client.name}
+        />
+      ) : null}
     </View>
   );
 }

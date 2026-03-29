@@ -10,6 +10,12 @@ export interface Client {
   updated_at: string;
 }
 
+export interface PauseEntry {
+  pausedAt: string;
+  resumedAt: string | null;
+  reason: string | null;
+}
+
 export interface TimeEntry {
   id: string;
   client_id: string;
@@ -22,6 +28,7 @@ export interface TimeEntry {
   notes: string | null;
   travel_time_minutes: number;
   expenses: number;
+  pauses: PauseEntry[];
   created_at: string;
   updated_at: string;
 }
