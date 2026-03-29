@@ -7,7 +7,6 @@ import {
   Modal,
   TextInput,
   Platform,
-  Alert,
   ScrollView,
   KeyboardAvoidingView,
 } from "react-native";
@@ -62,6 +61,8 @@ export default function NotesModal({
   const [travelTimeText, setTravelTimeText] = useState("");
   const [selectedClient, setSelectedClient] = useState<Client>(initialClient);
   const [showClientPicker, setShowClientPicker] = useState(false);
+  const [showNotesWarning, setShowNotesWarning] = useState(false);
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
 
   const currentRate = selectedClient.hourly_rate;
   const totalAmount = calculateTotalAmount(billableMinutes, currentRate);
@@ -82,17 +83,15 @@ export default function NotesModal({
     if (notes.trim()) allNotes.push(notes.trim());
 
     if (allNotes.length === 0) {
-      Alert.alert("Notes Required", "Please select or enter at least one note before saving.");
+      setShowNotesWarning(true);
       return;
     }
 
     if (expensesText.trim() && isNaN(parseFloat(expensesText))) {
-      Alert.alert("Invalid Expenses", "Please enter a valid number for expenses.");
       return;
     }
 
     if (travelTimeText.trim() && isNaN(parseInt(travelTimeText, 10))) {
-      Alert.alert("Invalid Travel Time", "Please enter a valid number of minutes.");
       return;
     }
 
@@ -114,17 +113,13 @@ export default function NotesModal({
   };
 
   const handleCancel = () => {
-    Alert.alert("Discard Entry?", "If you go back, this time entry will not be saved.", [
-      { text: "Stay", style: "cancel" },
-      {
-        text: "Discard",
-        style: "destructive",
-        onPress: () => {
-          resetForm();
-          onClose();
-        },
-      },
-    ]);
+    setShowDiscardConfirm(true);
+  };
+
+  const confirmDiscard = () => {
+    setShowDiscardConfirm(false);
+    resetForm();
+    onClose();
   };
 
   const formatTimeStr = (date: Date) =>
@@ -328,6 +323,36 @@ export default function NotesModal({
           </ScrollView>
         </View>
       </Modal>
+
+      <Modal visible={showNotesWarning} animationType="fade" transparent>
+        <View style={s.alertOverlay}>
+          <View style={s.alertBox}>
+            <Feather name="alert-circle" size={32} color={colors.warning} style={{ alignSelf: "center", marginBottom: 8 }} />
+            <Text style={s.alertTitle}>Notes Required</Text>
+            <Text style={s.alertMessage}>Please select at least one quick note or enter additional details before saving.</Text>
+            <TouchableOpacity style={s.alertButton} onPress={() => setShowNotesWarning(false)} activeOpacity={0.8}>
+              <Text style={s.alertButtonText}>OK</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={showDiscardConfirm} animationType="fade" transparent>
+        <View style={s.alertOverlay}>
+          <View style={s.alertBox}>
+            <Text style={s.alertTitle}>Discard Entry?</Text>
+            <Text style={s.alertMessage}>If you go back, this time entry will not be saved.</Text>
+            <View style={s.alertButtons}>
+              <TouchableOpacity style={s.alertCancelBtn} onPress={() => setShowDiscardConfirm(false)} activeOpacity={0.8}>
+                <Text style={s.alertCancelText}>Stay</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={s.alertDestructiveBtn} onPress={confirmDiscard} activeOpacity={0.8}>
+                <Text style={s.alertDestructiveText}>Discard</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </Modal>
   );
 }
@@ -381,4 +406,15 @@ const createStyles = (colors: any) =>
     clientPickerName: { fontSize: 16, fontFamily: "Inter_500Medium", color: colors.text },
     clientPickerNameActive: { fontFamily: "Inter_600SemiBold", color: colors.primaryDark },
     clientPickerRate: { fontSize: 13, fontFamily: "Inter_400Regular", color: colors.textSecondary, marginTop: 2 },
+    alertOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center", padding: 32 },
+    alertBox: { backgroundColor: colors.surface, borderRadius: 20, padding: 24, width: "100%", maxWidth: 340, borderWidth: 1, borderColor: colors.borderLight },
+    alertTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: colors.text, textAlign: "center", marginBottom: 8 },
+    alertMessage: { fontSize: 15, fontFamily: "Inter_400Regular", color: colors.textSecondary, textAlign: "center", lineHeight: 22, marginBottom: 20 },
+    alertButton: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: "center" },
+    alertButtonText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#fff" },
+    alertButtons: { flexDirection: "row", gap: 12 },
+    alertCancelBtn: { flex: 1, backgroundColor: colors.surfaceSecondary, borderRadius: 12, paddingVertical: 14, alignItems: "center", borderWidth: 1, borderColor: colors.border },
+    alertCancelText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: colors.text },
+    alertDestructiveBtn: { flex: 1, backgroundColor: colors.error, borderRadius: 12, paddingVertical: 14, alignItems: "center" },
+    alertDestructiveText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#fff" },
   });
