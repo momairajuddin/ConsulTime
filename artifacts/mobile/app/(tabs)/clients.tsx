@@ -10,6 +10,7 @@ import {
   Modal,
   Alert,
   ActivityIndicator,
+  ScrollView,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,9 +22,10 @@ import type { Client } from "@/lib/types";
 
 export default function ClientsScreen() {
   const insets = useSafeAreaInsets();
-  const { clients, addClient, deleteClient } = useClients();
+  const { clients, addClient, updateClient, deleteClient } = useClients();
   const { colors } = useTheme();
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
@@ -32,7 +34,24 @@ export default function ClientsScreen() {
   const [longitude, setLongitude] = useState("");
   const [fetchingLocation, setFetchingLocation] = useState(false);
 
-  const handleAdd = () => {
+  const openAddModal = () => {
+    setEditingClient(null);
+    resetForm();
+    setShowModal(true);
+  };
+
+  const openEditModal = (client: Client) => {
+    setEditingClient(client);
+    setName(client.name);
+    setAddress(client.address || "");
+    setPhone(client.phone || "");
+    setRate(client.hourly_rate.toString());
+    setLatitude(client.latitude != null ? client.latitude.toString() : "");
+    setLongitude(client.longitude != null ? client.longitude.toString() : "");
+    setShowModal(true);
+  };
+
+  const handleSave = () => {
     if (!name.trim()) {
       Alert.alert("Required", "Client name is required.");
       return;
@@ -48,15 +67,22 @@ export default function ClientsScreen() {
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    addClient({
+
+    const data = {
       name: name.trim(),
       address: address.trim() || null,
       phone: phone.trim() || null,
       hourly_rate: parseFloat(rate) || 0,
       latitude: isNaN(lat) ? null : lat,
       longitude: isNaN(lng) ? null : lng,
-    });
-    setShowAddModal(false);
+    };
+
+    if (editingClient) {
+      updateClient(editingClient.id, data);
+    } else {
+      addClient(data);
+    }
+    setShowModal(false);
     resetForm();
   };
 
@@ -67,6 +93,7 @@ export default function ClientsScreen() {
     setRate("");
     setLatitude("");
     setLongitude("");
+    setEditingClient(null);
   };
 
   const handleUseCurrentLocation = async () => {
@@ -116,7 +143,11 @@ export default function ClientsScreen() {
           clients.length === 0 && s.emptyContainer,
         ]}
         renderItem={({ item }) => (
-          <View style={s.clientCard}>
+          <TouchableOpacity
+            style={s.clientCard}
+            onPress={() => openEditModal(item)}
+            activeOpacity={0.7}
+          >
             <View style={s.avatar}>
               <Text style={s.avatarText}>{item.name.charAt(0)}</Text>
             </View>
@@ -131,13 +162,16 @@ export default function ClientsScreen() {
                 </View>
               ) : null}
             </View>
-            <TouchableOpacity
-              onPress={() => handleDelete(item)}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            >
-              <Feather name="trash-2" size={18} color={colors.error} />
-            </TouchableOpacity>
-          </View>
+            <View style={s.cardActions}>
+              <Feather name="edit-2" size={16} color={colors.textSecondary} />
+              <TouchableOpacity
+                onPress={() => handleDelete(item)}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              >
+                <Feather name="trash-2" size={16} color={colors.error} />
+              </TouchableOpacity>
+            </View>
+          </TouchableOpacity>
         )}
         ListEmptyComponent={
           <View style={s.emptyState}>
@@ -150,22 +184,24 @@ export default function ClientsScreen() {
 
       <TouchableOpacity
         style={[s.fab, { bottom: Platform.OS === "web" ? 100 : insets.bottom + 90 }]}
-        onPress={() => setShowAddModal(true)}
+        onPress={openAddModal}
         activeOpacity={0.8}
         testID="add-client-btn"
       >
         <Feather name="plus" size={24} color="#fff" />
       </TouchableOpacity>
 
-      <Modal visible={showAddModal} animationType="slide" presentationStyle="pageSheet">
+      <Modal visible={showModal} animationType="slide" presentationStyle="pageSheet">
         <View style={[s.modalContainer, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
           <View style={s.modalHeader}>
-            <Text style={s.modalTitle}>New Client</Text>
-            <TouchableOpacity onPress={() => { setShowAddModal(false); resetForm(); }}>
+            <Text style={s.modalTitle}>
+              {editingClient ? "Edit Client" : "New Client"}
+            </Text>
+            <TouchableOpacity onPress={() => { setShowModal(false); resetForm(); }}>
               <Feather name="x" size={24} color={colors.text} />
             </TouchableOpacity>
           </View>
-          <View style={s.form}>
+          <ScrollView style={s.formScroll} contentContainerStyle={s.form}>
             <View style={s.field}>
               <Text style={s.fieldLabel}>Name *</Text>
               <TextInput
@@ -244,10 +280,12 @@ export default function ClientsScreen() {
                 </Text>
               </TouchableOpacity>
             </View>
-            <TouchableOpacity style={s.saveButton} onPress={handleAdd} activeOpacity={0.8}>
-              <Text style={s.saveButtonText}>Add Client</Text>
+            <TouchableOpacity style={s.saveButton} onPress={handleSave} activeOpacity={0.8}>
+              <Text style={s.saveButtonText}>
+                {editingClient ? "Save Changes" : "Add Client"}
+              </Text>
             </TouchableOpacity>
-          </View>
+          </ScrollView>
         </View>
       </Modal>
     </View>
@@ -322,6 +360,10 @@ const createStyles = (colors: any) =>
       fontFamily: "Inter_500Medium",
       color: colors.primary,
     },
+    cardActions: {
+      gap: 14,
+      alignItems: "center",
+    },
     emptyState: {
       alignItems: "center",
       gap: 8,
@@ -370,9 +412,13 @@ const createStyles = (colors: any) =>
       fontFamily: "Inter_600SemiBold",
       color: colors.text,
     },
+    formScroll: {
+      flex: 1,
+    },
     form: {
       padding: 20,
       gap: 18,
+      paddingBottom: 40,
     },
     field: {
       gap: 6,
