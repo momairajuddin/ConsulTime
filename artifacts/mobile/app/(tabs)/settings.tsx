@@ -151,12 +151,12 @@ export default function SettingsScreen() {
         setReportFeedback({ visible: true, success: false, message: `No entries found for ${monthNames[month]} ${year}.` });
       }
     } else {
-      const success = await emailMonthlyReport({ entries: timeEntries, clients, month, year });
+      const success = await emailMonthlyReport({ entries: timeEntries, clients, month, year }, user?.email);
       setSending(false);
       if (success) {
-        setReportFeedback({ visible: true, success: true, message: `${monthNames[month]} ${year} report has been sent successfully!` });
+        setReportFeedback({ visible: true, success: true, message: `${monthNames[month]} ${year} report has been emailed to ${user?.email ?? "you"}.` });
       } else {
-        setReportFeedback({ visible: true, success: false, message: `Could not open email. Try downloading instead.` });
+        setReportFeedback({ visible: true, success: false, message: `Could not send email. Try downloading instead.` });
       }
     }
   };
