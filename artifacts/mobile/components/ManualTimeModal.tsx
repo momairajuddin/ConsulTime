@@ -7,7 +7,6 @@ import {
   Modal,
   TextInput,
   Platform,
-  Alert,
   ScrollView,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";

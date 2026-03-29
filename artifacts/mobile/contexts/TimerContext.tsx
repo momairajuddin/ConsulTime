@@ -8,6 +8,7 @@ import {
   calculateTotalAmount,
 } from "@/lib/billing";
 import type { Client, TimeEntry, PauseEntry } from "@/lib/types";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface TimerState {
   isRunning: boolean;
@@ -52,6 +53,7 @@ const DEFAULT_PREDEFINED_NOTES = [
 ];
 
 export function TimerProvider({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
   const [timerState, setTimerState] = useState<TimerState>({
     isRunning: false,
     isPaused: false,
@@ -68,13 +70,31 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    loadPersistedState();
-    loadTimeEntriesFromApi();
-    loadPredefinedNotesFromApi();
+    if (isAuthenticated) {
+      loadPersistedState();
+      loadTimeEntriesFromApi();
+      loadPredefinedNotesFromApi();
+    } else {
+      setTimeEntries([]);
+      setPredefinedNotes(DEFAULT_PREDEFINED_NOTES);
+      setPredefinedNotesMap(new Map());
+      setTimerState({
+        isRunning: false,
+        isPaused: false,
+        startTime: null,
+        elapsedSeconds: 0,
+        totalPausedMs: 0,
+        currentPauseStart: null,
+        pauses: [],
+        selectedClient: null,
+      });
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      AsyncStorage.removeItem(TIMER_STORAGE_KEY);
+    }
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, []);
+  }, [isAuthenticated]);
 
   const normalizeTimeEntry = (e: any): TimeEntry => ({
     ...e,

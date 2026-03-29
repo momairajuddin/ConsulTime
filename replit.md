@@ -47,7 +47,7 @@ Time tracking and billing app built with Expo (React Native).
 
 ### App Structure
 - **Navigation**: Tab bar (Home, Clients, Summary, Settings) + Stack (Timer screen as fullscreen modal)
-- **State management**: React Context (TimerContext, ClientsContext, LocationContext, AuthContext) with AsyncStorage persistence
+- **State management**: React Context (TimerContext, ClientsContext, LocationContext, AuthContext, ServicesContext) with AsyncStorage persistence. All data contexts (Timer, Clients, Services) are auth-reactive — they clear state on logout and reload fresh data on login/signup via `isAuthenticated` dependency.
 - **Authentication**: Email/password registration + login via API server (bcrypt + JWT). AuthContext provides `useAuth()` hook. Protected routing via `useSegments`/`router.replace` pattern in `_layout.tsx`. Token stored in AsyncStorage, validated via `/auth/me` on app start. Auto-logout on 401.
 - **Backend**: API server for auth + email. Supabase (configured via `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`), lazy-init to avoid crashes when not configured
 - **Geolocation**: expo-location foreground monitoring with proximity alerts (~150ft / 45.72m)

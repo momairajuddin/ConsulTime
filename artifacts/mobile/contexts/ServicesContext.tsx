@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { apiRequest } from "@/lib/api";
 import type { Service } from "@/lib/types";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface ServicesContextValue {
   services: Service[];
@@ -20,6 +21,7 @@ function normalizeService(s: any): Service {
 }
 
 export function ServicesProvider({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
   const [services, setServices] = useState<Service[]>([]);
 
   const loadServices = useCallback(async () => {
@@ -34,8 +36,12 @@ export function ServicesProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    loadServices();
-  }, [loadServices]);
+    if (isAuthenticated) {
+      loadServices();
+    } else {
+      setServices([]);
+    }
+  }, [isAuthenticated, loadServices]);
 
   const addService = useCallback(async (name: string, defaultRate: number) => {
     try {

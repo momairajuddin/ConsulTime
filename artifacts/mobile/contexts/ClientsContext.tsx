@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { apiRequest } from "@/lib/api";
 import type { Client } from "@/lib/types";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface ClientsContextValue {
   clients: Client[];
@@ -24,6 +25,7 @@ function normalizeClient(c: any): Client {
 }
 
 export function ClientsProvider({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -42,8 +44,13 @@ export function ClientsProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    loadClients();
-  }, [loadClients]);
+    if (isAuthenticated) {
+      loadClients();
+    } else {
+      setClients([]);
+      setLoading(false);
+    }
+  }, [isAuthenticated, loadClients]);
 
   const addClient = useCallback(
     async (client: Omit<Client, "id" | "created_at" | "updated_at">) => {
