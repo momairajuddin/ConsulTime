@@ -76,11 +76,20 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const normalizeTimeEntry = (e: any): TimeEntry => ({
+    ...e,
+    total_amount: typeof e.total_amount === "string" ? parseFloat(e.total_amount) || 0 : e.total_amount ?? 0,
+    expenses: typeof e.expenses === "string" ? parseFloat(e.expenses) || 0 : e.expenses ?? 0,
+    duration_minutes: typeof e.duration_minutes === "string" ? parseInt(e.duration_minutes, 10) || 0 : e.duration_minutes ?? 0,
+    billable_minutes: typeof e.billable_minutes === "string" ? parseInt(e.billable_minutes, 10) || 0 : e.billable_minutes ?? 0,
+    travel_time_minutes: typeof e.travel_time_minutes === "string" ? parseInt(e.travel_time_minutes, 10) || 0 : e.travel_time_minutes ?? 0,
+  });
+
   const loadTimeEntriesFromApi = async () => {
     try {
-      const data = await apiRequest<{ success: boolean; timeEntries: TimeEntry[] }>("/time-entries");
+      const data = await apiRequest<{ success: boolean; timeEntries: any[] }>("/time-entries");
       if (data.success) {
-        setTimeEntries(data.timeEntries);
+        setTimeEntries(data.timeEntries.map(normalizeTimeEntry));
       }
     } catch (err) {
       console.error("[TIMER] Failed to load time entries from API:", err);

@@ -13,6 +13,16 @@ interface ClientsContextValue {
 
 const ClientsContext = createContext<ClientsContextValue | null>(null);
 
+function normalizeClient(c: any): Client {
+  return {
+    ...c,
+    hourly_rate: typeof c.hourly_rate === "string" ? parseFloat(c.hourly_rate) || 0 : c.hourly_rate ?? 0,
+    travel_rate: typeof c.travel_rate === "string" ? parseFloat(c.travel_rate) || 0 : c.travel_rate ?? 0,
+    latitude: c.latitude != null ? (typeof c.latitude === "string" ? parseFloat(c.latitude) : c.latitude) : null,
+    longitude: c.longitude != null ? (typeof c.longitude === "string" ? parseFloat(c.longitude) : c.longitude) : null,
+  };
+}
+
 export function ClientsProvider({ children }: { children: React.ReactNode }) {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
@@ -20,9 +30,9 @@ export function ClientsProvider({ children }: { children: React.ReactNode }) {
   const loadClients = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await apiRequest<{ success: boolean; clients: Client[] }>("/clients");
+      const data = await apiRequest<{ success: boolean; clients: any[] }>("/clients");
       if (data.success) {
-        setClients(data.clients);
+        setClients(data.clients.map(normalizeClient));
       }
     } catch (err) {
       console.error("[CLIENTS] Failed to load from API:", err);
@@ -38,12 +48,12 @@ export function ClientsProvider({ children }: { children: React.ReactNode }) {
   const addClient = useCallback(
     async (client: Omit<Client, "id" | "created_at" | "updated_at">) => {
       try {
-        const data = await apiRequest<{ success: boolean; client: Client }>("/clients", {
+        const data = await apiRequest<{ success: boolean; client: any }>("/clients", {
           method: "POST",
           body: JSON.stringify(client),
         });
         if (data.success) {
-          setClients((prev) => [...prev, data.client]);
+          setClients((prev) => [...prev, normalizeClient(data.client)]);
         }
       } catch (err) {
         console.error("[CLIENTS] Failed to add client:", err);
@@ -54,12 +64,12 @@ export function ClientsProvider({ children }: { children: React.ReactNode }) {
 
   const updateClient = useCallback(async (id: string, updates: Partial<Client>) => {
     try {
-      const data = await apiRequest<{ success: boolean; client: Client }>(`/clients/${id}`, {
+      const data = await apiRequest<{ success: boolean; client: any }>(`/clients/${id}`, {
         method: "PUT",
         body: JSON.stringify(updates),
       });
       if (data.success) {
-        setClients((prev) => prev.map((c) => (c.id === id ? data.client : c)));
+        setClients((prev) => prev.map((c) => (c.id === id ? normalizeClient(data.client) : c)));
       }
     } catch (err) {
       console.error("[CLIENTS] Failed to update client:", err);
