@@ -29,6 +29,8 @@ interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   subscription: SubscriptionInfo | null;
+  isNewSignup: boolean;
+  clearNewSignup: () => void;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -43,6 +45,8 @@ const AuthContext = createContext<AuthContextValue>({
   isLoading: true,
   isAuthenticated: false,
   subscription: null,
+  isNewSignup: false,
+  clearNewSignup: () => {},
   login: async () => {},
   register: async () => {},
   logout: async () => {},
@@ -59,6 +63,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
+  const [isNewSignup, setIsNewSignup] = useState(false);
+
+  const clearNewSignup = useCallback(() => {
+    setIsNewSignup(false);
+  }, []);
 
   const clearAuth = useCallback(async () => {
     await Promise.all([
@@ -145,6 +154,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       method: "POST",
       body: JSON.stringify({ email, password }),
     });
+    setIsNewSignup(true);
     await saveAuth(data.token, data.user);
   }, []);
 
@@ -185,6 +195,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         isAuthenticated: !!user && !!token,
         subscription,
+        isNewSignup,
+        clearNewSignup,
         login,
         register,
         logout: clearAuth,

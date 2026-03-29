@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Platform, Alert, Modal, ActivityIndicator } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, Platform, Modal, ActivityIndicator, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -22,13 +22,15 @@ export default function HomeScreen() {
   const { timerState, selectClient, startTimer, addTimeEntry, predefinedNotes } = useTimer();
   const { clients } = useClients();
   const { colors } = useTheme();
-  const { subscription, upgradeTier } = useAuth();
+  const { subscription, upgradeTier, isNewSignup, clearNewSignup } = useAuth();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [showManualModal, setShowManualModal] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
   const [paywallUpgrading, setPaywallUpgrading] = useState(false);
   const [pendingEntry, setPendingEntry] = useState<any>(null);
   const [saveFeedback, setSaveFeedback] = useState<{ visible: boolean; message: string }>({ visible: false, message: "" });
+  const [welcomeUpgrading, setWelcomeUpgrading] = useState(false);
+  const [welcomeSuccess, setWelcomeSuccess] = useState("");
   const [manualData, setManualData] = useState<{
     roundedStart: Date;
     roundedEnd: Date;
@@ -306,6 +308,93 @@ export default function HomeScreen() {
             >
               <Text style={[s.paywallButtonText, { color: colors.text }]}>Not Now</Text>
             </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={isNewSignup} animationType="fade" transparent>
+        <View style={s.paywallOverlay}>
+          <View style={[s.paywallBox, { maxWidth: 400, paddingBottom: 20 }]}>
+            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primaryLight, alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
+              <Feather name="check-circle" size={32} color={colors.primary} />
+            </View>
+            <Text style={s.paywallTitle}>Welcome to Time Tracker!</Text>
+            <Text style={[s.paywallMessage, { marginBottom: 16 }]}>
+              Your account is ready. Choose a plan to get started:
+            </Text>
+
+            {welcomeSuccess ? (
+              <View style={{ alignItems: "center", gap: 12, width: "100%" }}>
+                <Feather name="check-circle" size={40} color="#16a34a" />
+                <Text style={{ fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#16a34a", textAlign: "center" }}>{welcomeSuccess}</Text>
+                <TouchableOpacity
+                  style={[s.paywallButton, { backgroundColor: colors.primary, width: "100%" }]}
+                  onPress={() => { clearNewSignup(); setWelcomeSuccess(""); }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={s.paywallButtonText}>Get Started</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <ScrollView style={{ width: "100%", maxHeight: 340 }} showsVerticalScrollIndicator={false}>
+                <TouchableOpacity
+                  style={{ backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 16, marginBottom: 10 }}
+                  activeOpacity={0.8}
+                  onPress={() => { clearNewSignup(); }}
+                >
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                    <Text style={{ fontSize: 16, fontFamily: "Inter_600SemiBold", color: colors.text }}>Free</Text>
+                    <Text style={{ fontSize: 16, fontFamily: "Inter_700Bold", color: colors.textSecondary }}>$0</Text>
+                  </View>
+                  <Text style={{ fontSize: 13, fontFamily: "Inter_400Regular", color: colors.textSecondary, marginTop: 4 }}>10 entries per month</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={{ backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.primary, padding: 16, marginBottom: 10 }}
+                  activeOpacity={0.7}
+                  disabled={welcomeUpgrading}
+                  onPress={async () => {
+                    setWelcomeUpgrading(true);
+                    try {
+                      await upgradeTier("monthly");
+                      setWelcomeSuccess("Upgraded to Monthly Pro!");
+                    } catch {}
+                    setWelcomeUpgrading(false);
+                  }}
+                >
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                    <Text style={{ fontSize: 16, fontFamily: "Inter_600SemiBold", color: colors.text }}>Monthly</Text>
+                    <Text style={{ fontSize: 16, fontFamily: "Inter_700Bold", color: colors.primary }}>$19.99<Text style={{ fontSize: 13, color: colors.textSecondary }}>/mo</Text></Text>
+                  </View>
+                  <Text style={{ fontSize: 13, fontFamily: "Inter_400Regular", color: colors.textSecondary, marginTop: 4 }}>Unlimited entries</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={{ backgroundColor: colors.surface, borderRadius: 14, borderWidth: 2, borderColor: colors.primary, padding: 16, marginBottom: 10 }}
+                  activeOpacity={0.7}
+                  disabled={welcomeUpgrading}
+                  onPress={async () => {
+                    setWelcomeUpgrading(true);
+                    try {
+                      await upgradeTier("yearly");
+                      setWelcomeSuccess("Upgraded to Yearly Pro!");
+                    } catch {}
+                    setWelcomeUpgrading(false);
+                  }}
+                >
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                    <Text style={{ fontSize: 16, fontFamily: "Inter_600SemiBold", color: colors.text }}>Yearly</Text>
+                    <Text style={{ fontSize: 16, fontFamily: "Inter_700Bold", color: colors.primary }}>$199<Text style={{ fontSize: 13, color: colors.textSecondary }}>/yr</Text></Text>
+                  </View>
+                  <Text style={{ fontSize: 13, fontFamily: "Inter_400Regular", color: colors.textSecondary, marginTop: 4 }}>Unlimited entries · 2 months free</Text>
+                  <View style={{ backgroundColor: "#dcfce7", borderRadius: 8, paddingVertical: 4, paddingHorizontal: 10, alignSelf: "flex-start", marginTop: 8 }}>
+                    <Text style={{ fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#16a34a" }}>Best Value</Text>
+                  </View>
+                </TouchableOpacity>
+
+                {welcomeUpgrading && <ActivityIndicator style={{ marginTop: 4 }} color={colors.primary} />}
+              </ScrollView>
+            )}
           </View>
         </View>
       </Modal>
