@@ -6,10 +6,15 @@ function getApiBaseUrl(): string {
   const envUrl = Constants.expoConfig?.extra?.apiUrl || process.env.EXPO_PUBLIC_API_URL;
   if (envUrl) return envUrl;
 
-  if (__DEV__) {
-    if (Platform.OS === "web") {
-      return "http://localhost:8080/api";
+  if (Platform.OS === "web") {
+    const domain = process.env.EXPO_PUBLIC_DOMAIN;
+    if (domain) {
+      return `https://${domain}/api`;
     }
+    return "/api";
+  }
+
+  if (__DEV__) {
     const expoHost = Constants.expoConfig?.hostUri?.split(":")[0];
     if (Platform.OS === "android") {
       return "http://10.0.2.2:8080/api";
@@ -17,7 +22,6 @@ function getApiBaseUrl(): string {
     if (expoHost) {
       return `http://${expoHost}:8080/api`;
     }
-    return "http://localhost:8080/api";
   }
   return "http://localhost:8080/api";
 }
