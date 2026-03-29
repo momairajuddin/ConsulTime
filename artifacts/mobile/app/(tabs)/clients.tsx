@@ -30,8 +30,7 @@ export default function ClientsScreen() {
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
   const [rate, setRate] = useState("");
-  const [latitude, setLatitude] = useState("");
-  const [longitude, setLongitude] = useState("");
+  const [travelRate, setTravelRate] = useState("");
   const [fetchingLocation, setFetchingLocation] = useState(false);
 
   const openAddModal = () => {
@@ -46,35 +45,37 @@ export default function ClientsScreen() {
     setAddress(client.address || "");
     setPhone(client.phone || "");
     setRate(client.hourly_rate.toString());
-    setLatitude(client.latitude != null ? client.latitude.toString() : "");
-    setLongitude(client.longitude != null ? client.longitude.toString() : "");
+    setTravelRate((client.travel_rate ?? 0).toString());
     setShowModal(true);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert("Required", "Client name is required.");
-      return;
-    }
-    const lat = parseFloat(latitude);
-    const lng = parseFloat(longitude);
-    if (latitude.trim() && (isNaN(lat) || lat < -90 || lat > 90)) {
-      Alert.alert("Invalid Latitude", "Latitude must be between -90 and 90.");
-      return;
-    }
-    if (longitude.trim() && (isNaN(lng) || lng < -180 || lng > 180)) {
-      Alert.alert("Invalid Longitude", "Longitude must be between -180 and 180.");
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+    let lat: number | null = editingClient?.latitude ?? null;
+    let lng: number | null = editingClient?.longitude ?? null;
+
+    if (address.trim()) {
+      try {
+        const geocoded = await Location.geocodeAsync(address.trim());
+        if (geocoded.length > 0) {
+          lat = geocoded[0].latitude;
+          lng = geocoded[0].longitude;
+        }
+      } catch {}
+    }
 
     const data = {
       name: name.trim(),
       address: address.trim() || null,
       phone: phone.trim() || null,
       hourly_rate: parseFloat(rate) || 0,
-      latitude: isNaN(lat) ? null : lat,
-      longitude: isNaN(lng) ? null : lng,
+      travel_rate: parseFloat(travelRate) || 0,
+      latitude: lat,
+      longitude: lng,
     };
 
     if (editingClient) {
@@ -91,8 +92,7 @@ export default function ClientsScreen() {
     setAddress("");
     setPhone("");
     setRate("");
-    setLatitude("");
-    setLongitude("");
+    setTravelRate("");
     setEditingClient(null);
   };
 
@@ -101,15 +101,22 @@ export default function ClientsScreen() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") {
-        Alert.alert("Permission Denied", "Location permission is required to use this feature.");
         return;
       }
       const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      setLatitude(loc.coords.latitude.toFixed(7));
-      setLongitude(loc.coords.longitude.toFixed(7));
+      const reverseGeo = await Location.reverseGeocodeAsync({
+        latitude: loc.coords.latitude,
+        longitude: loc.coords.longitude,
+      });
+      if (reverseGeo.length > 0) {
+        const place = reverseGeo[0];
+        const parts = [place.street, place.city, place.region, place.postalCode].filter(Boolean);
+        if (parts.length > 0) {
+          setAddress(parts.join(", "));
+        }
+      }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch {
-      Alert.alert("Error", "Could not get your current location.");
     } finally {
       setFetchingLocation(false);
     }
@@ -153,7 +160,7 @@ export default function ClientsScreen() {
             </View>
             <View style={s.clientDetails}>
               <Text style={s.clientName}>{item.name}</Text>
-              <Text style={s.clientMeta}>${item.hourly_rate.toFixed(2)}/hr</Text>
+              <Text style={s.clientMeta}>${item.hourly_rate.toFixed(2)}/hr  •  Travel: ${(item.travel_rate ?? 0).toFixed(2)}/hr</Text>
               {item.phone ? <Text style={s.clientMeta}>{item.phone}</Text> : null}
               {item.latitude != null && item.longitude != null ? (
                 <View style={s.locationBadge}>
@@ -221,6 +228,21 @@ export default function ClientsScreen() {
                 placeholder="Street address"
                 placeholderTextColor={colors.textTertiary}
               />
+              <TouchableOpacity
+                style={s.locationButton}
+                onPress={handleUseCurrentLocation}
+                activeOpacity={0.7}
+                disabled={fetchingLocation}
+              >
+                {fetchingLocation ? (
+                  <ActivityIndicator size="small" color={colors.primary} />
+                ) : (
+                  <Feather name="crosshair" size={16} color={colors.primary} />
+                )}
+                <Text style={s.locationButtonText}>
+                  {fetchingLocation ? "Getting location..." : "Use current location"}
+                </Text>
+              </TouchableOpacity>
             </View>
             <View style={s.field}>
               <Text style={s.fieldLabel}>Phone</Text>
@@ -238,47 +260,22 @@ export default function ClientsScreen() {
               <TextInput
                 style={s.input}
                 value={rate}
-                onChangeText={setRate}
+                onChangeText={(t) => setRate(t.replace(/[^0-9.]/g, ""))}
                 placeholder="0.00"
                 placeholderTextColor={colors.textTertiary}
                 keyboardType="decimal-pad"
               />
             </View>
             <View style={s.field}>
-              <Text style={s.fieldLabel}>GPS Coordinates</Text>
-              <View style={s.coordRow}>
-                <TextInput
-                  style={[s.input, s.coordInput]}
-                  value={latitude}
-                  onChangeText={setLatitude}
-                  placeholder="Latitude"
-                  placeholderTextColor={colors.textTertiary}
-                  keyboardType="decimal-pad"
-                />
-                <TextInput
-                  style={[s.input, s.coordInput]}
-                  value={longitude}
-                  onChangeText={setLongitude}
-                  placeholder="Longitude"
-                  placeholderTextColor={colors.textTertiary}
-                  keyboardType="decimal-pad"
-                />
-              </View>
-              <TouchableOpacity
-                style={s.locationButton}
-                onPress={handleUseCurrentLocation}
-                activeOpacity={0.7}
-                disabled={fetchingLocation}
-              >
-                {fetchingLocation ? (
-                  <ActivityIndicator size="small" color={colors.primary} />
-                ) : (
-                  <Feather name="crosshair" size={16} color={colors.primary} />
-                )}
-                <Text style={s.locationButtonText}>
-                  {fetchingLocation ? "Getting location..." : "Use current location"}
-                </Text>
-              </TouchableOpacity>
+              <Text style={s.fieldLabel}>Travel Rate ($/hr)</Text>
+              <TextInput
+                style={s.input}
+                value={travelRate}
+                onChangeText={(t) => setTravelRate(t.replace(/[^0-9.]/g, ""))}
+                placeholder="0.00"
+                placeholderTextColor={colors.textTertiary}
+                keyboardType="decimal-pad"
+              />
             </View>
             <TouchableOpacity style={s.saveButton} onPress={handleSave} activeOpacity={0.8}>
               <Text style={s.saveButtonText}>
@@ -441,13 +438,6 @@ const createStyles = (colors: any) =>
       fontSize: 16,
       fontFamily: "Inter_400Regular",
       color: colors.text,
-    },
-    coordRow: {
-      flexDirection: "row",
-      gap: 10,
-    },
-    coordInput: {
-      flex: 1,
     },
     locationButton: {
       flexDirection: "row",

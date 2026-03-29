@@ -4,6 +4,7 @@ export interface Client {
   address: string | null;
   phone: string | null;
   hourly_rate: number;
+  travel_rate: number;
   latitude: number | null;
   longitude: number | null;
   created_at: string;
