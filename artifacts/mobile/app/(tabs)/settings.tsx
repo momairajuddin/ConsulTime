@@ -46,6 +46,7 @@ export default function SettingsScreen() {
   const [sending, setSending] = useState(false);
   const [reportFeedback, setReportFeedback] = useState<{ visible: boolean; success: boolean; message: string }>({ visible: false, success: false, message: "" });
   const [showMonthPicker, setShowMonthPicker] = useState(false);
+  const [showDeliveryChoice, setShowDeliveryChoice] = useState<{ month: number; year: number } | null>(null);
 
   const [clientName, setClientName] = useState("");
   const [clientAddress, setClientAddress] = useState("");
@@ -123,8 +124,15 @@ export default function SettingsScreen() {
     setShowMonthPicker(true);
   };
 
-  const handleSelectMonth = async (month: number, year: number) => {
+  const handleSelectMonth = (month: number, year: number) => {
     setShowMonthPicker(false);
+    setShowDeliveryChoice({ month, year });
+  };
+
+  const handleDelivery = async (method: "download" | "email") => {
+    if (!showDeliveryChoice) return;
+    const { month, year } = showDeliveryChoice;
+    setShowDeliveryChoice(null);
 
     if (timeEntries.length === 0) {
       setReportFeedback({ visible: true, success: false, message: "There are no time entries to export." });
@@ -133,17 +141,22 @@ export default function SettingsScreen() {
 
     setSending(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const success = await emailMonthlyReport({ entries: timeEntries, clients, month, year });
-    setSending(false);
 
-    if (success) {
-      setReportFeedback({ visible: true, success: true, message: `${monthNames[month]} ${year} report has been sent successfully!` });
-    } else {
-      const fallback = await saveAndShareReport({ entries: timeEntries, clients, month, year });
-      if (fallback) {
+    if (method === "download") {
+      const success = await saveAndShareReport({ entries: timeEntries, clients, month, year });
+      setSending(false);
+      if (success) {
         setReportFeedback({ visible: true, success: true, message: `${monthNames[month]} ${year} report has been downloaded.` });
       } else {
         setReportFeedback({ visible: true, success: false, message: `No entries found for ${monthNames[month]} ${year}.` });
+      }
+    } else {
+      const success = await emailMonthlyReport({ entries: timeEntries, clients, month, year });
+      setSending(false);
+      if (success) {
+        setReportFeedback({ visible: true, success: true, message: `${monthNames[month]} ${year} report has been sent successfully!` });
+      } else {
+        setReportFeedback({ visible: true, success: false, message: `Could not open email. Try downloading instead.` });
       }
     }
   };
@@ -540,7 +553,7 @@ export default function SettingsScreen() {
         <SettingsRow
           icon="file-text"
           title="Send Monthly Report"
-          subtitle="Email last month's report as Excel"
+          subtitle=""
           onPress={handleSendMonthlyReport}
           loading={sending}
           colors={colors}
@@ -660,6 +673,43 @@ export default function SettingsScreen() {
             <TouchableOpacity
               style={[s.feedbackButton, { backgroundColor: colors.surfaceSecondary, marginTop: 12 }]}
               onPress={() => setShowMonthPicker(false)}
+              activeOpacity={0.8}
+            >
+              <Text style={[s.feedbackButtonText, { color: colors.text }]}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={showDeliveryChoice !== null} animationType="fade" transparent>
+        <View style={s.feedbackOverlay}>
+          <View style={s.monthPickerBox}>
+            <Text style={s.feedbackTitle}>
+              {showDeliveryChoice ? `${monthNames[showDeliveryChoice.month]} ${showDeliveryChoice.year}` : ""}
+            </Text>
+            <Text style={[s.feedbackMessage, { marginBottom: 16 }]}>How would you like to receive the report?</Text>
+            <TouchableOpacity
+              style={s.deliveryOption}
+              onPress={() => handleDelivery("download")}
+              activeOpacity={0.7}
+            >
+              <Feather name="download" size={20} color={colors.primary} />
+              <Text style={s.monthOptionText}>Download Excel File</Text>
+              <Feather name="chevron-right" size={16} color={colors.textTertiary} />
+            </TouchableOpacity>
+            <View style={{ height: 8 }} />
+            <TouchableOpacity
+              style={s.deliveryOption}
+              onPress={() => handleDelivery("email")}
+              activeOpacity={0.7}
+            >
+              <Feather name="mail" size={20} color={colors.primary} />
+              <Text style={s.monthOptionText}>Email Report</Text>
+              <Feather name="chevron-right" size={16} color={colors.textTertiary} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[s.feedbackButton, { backgroundColor: colors.surfaceSecondary, marginTop: 16 }]}
+              onPress={() => setShowDeliveryChoice(null)}
               activeOpacity={0.8}
             >
               <Text style={[s.feedbackButtonText, { color: colors.text }]}>Cancel</Text>
@@ -1059,6 +1109,15 @@ const createStyles = (colors: any) =>
       fontSize: 16,
       fontFamily: "Inter_500Medium",
       color: colors.text,
+    },
+    deliveryOption: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingVertical: 16,
+      paddingHorizontal: 16,
+      borderRadius: 12,
+      backgroundColor: colors.surfaceSecondary,
     },
     feedbackOverlay: {
       flex: 1,
