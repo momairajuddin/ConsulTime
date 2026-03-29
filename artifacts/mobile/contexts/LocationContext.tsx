@@ -20,9 +20,9 @@ interface LocationContextValue {
   isMonitoring: boolean;
   autoStopOnDistance: boolean;
   setAutoStopOnDistance: (enabled: boolean) => void;
-  geofenceTriggered: boolean;
+  geofenceTriggered: "running" | "paused" | false;
   clearGeofenceTriggered: () => void;
-  setActiveTimerClient: (client: Client | null, running: boolean) => void;
+  setActiveTimerClient: (client: Client | null, running: boolean, paused: boolean) => void;
 }
 
 const LocationContext = createContext<LocationContextValue | null>(null);
@@ -53,7 +53,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
   const [nearbyClient, setNearbyClient] = useState<Client | null>(null);
   const [isMonitoring, setIsMonitoring] = useState(false);
   const [autoStopOnDistance, setAutoStopOnDistanceState] = useState(false);
-  const [geofenceTriggered, setGeofenceTriggered] = useState(false);
+  const [geofenceTriggered, setGeofenceTriggered] = useState<"running" | "paused" | false>(false);
 
   const watchRef = useRef<Location.LocationSubscription | null>(null);
   const dismissedRef = useRef<Map<string, number>>(new Map());
@@ -86,10 +86,13 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
     geofenceFiredRef.current = false;
   }, []);
 
-  const setActiveTimerClient = useCallback((client: Client | null, running: boolean) => {
+  const timerPausedRef = useRef(false);
+
+  const setActiveTimerClient = useCallback((client: Client | null, running: boolean, paused: boolean) => {
     activeClientRef.current = client;
     timerRunningRef.current = running;
-    if (!running) {
+    timerPausedRef.current = paused;
+    if (!running && !paused) {
       geofenceFiredRef.current = false;
       setGeofenceTriggered(false);
     }
@@ -123,7 +126,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
 
       if (
         autoStopRef.current &&
-        timerRunningRef.current &&
+        (timerRunningRef.current || timerPausedRef.current) &&
         !geofenceFiredRef.current &&
         activeClientRef.current
       ) {
@@ -137,7 +140,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
           );
           if (dist > AUTO_STOP_DISTANCE_METERS) {
             geofenceFiredRef.current = true;
-            setGeofenceTriggered(true);
+            setGeofenceTriggered(timerPausedRef.current ? "paused" : "running");
           }
         }
       }

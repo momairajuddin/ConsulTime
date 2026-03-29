@@ -62,8 +62,25 @@ export default function TimerScreen() {
   const hourlyRate = client?.hourly_rate ?? 0;
 
   useEffect(() => {
-    setActiveTimerClient(client ?? null, timerState.isRunning);
-  }, [client, timerState.isRunning, setActiveTimerClient]);
+    setActiveTimerClient(client ?? null, timerState.isRunning, timerState.isPaused);
+  }, [client, timerState.isRunning, timerState.isPaused, setActiveTimerClient]);
+
+  useEffect(() => {
+    if (geofenceTriggered === "paused") {
+      clearGeofenceTriggered();
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      const result = stopTimer();
+      if (result && client) {
+        setNotesModalData({
+          roundedStart: result.roundedStart,
+          roundedEnd: result.roundedEnd,
+          actualMinutes: result.actualMinutes,
+          billableMinutes: result.billableMinutes,
+          pauses: result.pauses,
+        });
+      }
+    }
+  }, [geofenceTriggered]);
 
   const handleGeofenceStop = () => {
     clearGeofenceTriggered();
@@ -441,7 +458,7 @@ export default function TimerScreen() {
         </View>
       </Modal>
 
-      <Modal visible={geofenceTriggered} animationType="fade" transparent>
+      <Modal visible={geofenceTriggered === "running"} animationType="fade" transparent>
         <View style={s.modalOverlay}>
           <View style={[s.pauseModal, { gap: 12, maxWidth: 360 }]}>
             <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: "#FEE2E2", justifyContent: "center", alignItems: "center", alignSelf: "center" }}>
