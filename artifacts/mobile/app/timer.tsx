@@ -113,7 +113,6 @@ export default function TimerScreen() {
     const totalAmount = calculateTotalAmount(notesModalData.billableMinutes, finalClient.hourly_rate);
 
     const entry = {
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
       client_id: finalClient.id,
       service_id: null,
       start_time: notesModalData.roundedStart.toISOString(),
@@ -125,8 +124,6 @@ export default function TimerScreen() {
       travel_time_minutes: data.travelTimeMinutes,
       expenses: data.expenses,
       pauses: notesModalData.pauses,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
     };
     const result = await addTimeEntry(entry);
     setNotesModalData(null);

@@ -99,7 +99,6 @@ export default function HomeScreen() {
     const totalAmount = calculateTotalAmount(manualData.billableMinutes, finalClient.hourly_rate);
 
     const entry = {
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
       client_id: finalClient.id,
       service_id: null,
       start_time: manualData.roundedStart.toISOString(),
@@ -111,8 +110,6 @@ export default function HomeScreen() {
       travel_time_minutes: data.travelTimeMinutes,
       expenses: data.expenses,
       pauses: [],
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
     };
 
     const result = await addTimeEntry(entry);

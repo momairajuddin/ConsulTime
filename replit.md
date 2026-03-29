@@ -141,7 +141,7 @@ React + Vite web dashboard for the Time Tracker app. Shares the same backend API
 ### Database Tables (all have user_id FK)
 - `clients` — name, address, phone, hourly_rate, latitude, longitude
 - `services` — name, default_rate
-- `time_entries` — client_id, service_id, start_time, end_time, duration_minutes, billable_minutes, total_amount, notes, pauses, travel_time_minutes, expenses
+- `time_entries` — id (uuid, DB-generated), client_id, service_id, start_time, end_time, duration_minutes, billable_minutes, total_amount, notes, pauses, travel_time_minutes, expenses. **Important**: IDs are DB-generated UUIDs — never send client-generated IDs.
 - `predefined_notes` — text
 - `invoices` — client_id, invoice_number, date, due_date, subtotal, tax_rate, tax_amount, discount, total, notes, status, line_items, sent_at
 

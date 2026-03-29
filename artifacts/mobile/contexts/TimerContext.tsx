@@ -30,9 +30,9 @@ interface TimerContextValue {
   stopTimer: () => { roundedStart: Date; roundedEnd: Date; actualMinutes: number; billableMinutes: number; pauses: PauseEntry[] } | null;
   resetTimer: () => void;
   timeEntries: TimeEntry[];
-  addTimeEntry: (entry: TimeEntry) => Promise<{ success: boolean; subscriptionLimit?: boolean }>;
+  addTimeEntry: (entry: Omit<TimeEntry, "id" | "created_at" | "updated_at"> & { id?: string }) => Promise<{ success: boolean; subscriptionLimit?: boolean }>;
   deleteTimeEntry: (id: string) => void;
-  saveTimeEntryToSupabase: (entry: TimeEntry) => Promise<{ success: boolean; subscriptionLimit?: boolean }>;
+  saveTimeEntryToSupabase: (entry: Omit<TimeEntry, "id" | "created_at" | "updated_at"> & { id?: string }) => Promise<{ success: boolean; subscriptionLimit?: boolean; savedEntry?: TimeEntry }>;
   predefinedNotes: string[];
   addPredefinedNote: (note: string) => void;
   deletePredefinedNote: (note: string) => void;
@@ -330,26 +330,30 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const saveTimeEntryToSupabase = useCallback(async (entry: TimeEntry): Promise<{ success: boolean; subscriptionLimit?: boolean }> => {
+  const saveTimeEntryToSupabase = useCallback(async (entry: Omit<TimeEntry, "id" | "created_at" | "updated_at"> & { id?: string }): Promise<{ success: boolean; subscriptionLimit?: boolean; savedEntry?: TimeEntry }> => {
     try {
-      const data = await apiRequest<{ success: boolean }>("/time-entries", {
+      const data = await apiRequest<{ success: boolean; timeEntry: any }>("/time-entries", {
         method: "POST",
         body: JSON.stringify(entry),
       });
+      if (data.success && data.timeEntry) {
+        return { success: true, savedEntry: normalizeTimeEntry(data.timeEntry) };
+      }
       return { success: data.success };
     } catch (err: any) {
       const msg = (err?.message || "").toLowerCase();
       if (msg.includes("subscription_limit") || msg.includes("free tier") || msg.includes("entry limit") || msg.includes("limit reached")) {
         return { success: false, subscriptionLimit: true };
       }
+      console.error("[TIMER] Failed to save time entry:", err);
       return { success: false };
     }
   }, []);
 
-  const addTimeEntry = useCallback(async (entry: TimeEntry): Promise<{ success: boolean; subscriptionLimit?: boolean }> => {
+  const addTimeEntry = useCallback(async (entry: Omit<TimeEntry, "id" | "created_at" | "updated_at"> & { id?: string }): Promise<{ success: boolean; subscriptionLimit?: boolean }> => {
     const result = await saveTimeEntryToSupabase(entry);
-    if (result.success) {
-      setTimeEntries((prev) => [entry, ...prev]);
+    if (result.success && result.savedEntry) {
+      setTimeEntries((prev) => [result.savedEntry!, ...prev]);
     }
     return result;
   }, [saveTimeEntryToSupabase]);

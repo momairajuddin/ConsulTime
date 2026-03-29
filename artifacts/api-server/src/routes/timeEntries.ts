@@ -38,7 +38,7 @@ timeEntriesRouter.get("/time-entries", requireAuth, async (req: AuthRequest, res
 
 timeEntriesRouter.post("/time-entries", requireAuth, async (req: AuthRequest, res: Response) => {
   try {
-    const { id, client_id, service_id, start_time, end_time, duration_minutes, billable_minutes, total_amount, notes, pauses, travel_time_minutes, expenses } = req.body;
+    const { client_id, service_id, start_time, end_time, duration_minutes, billable_minutes, total_amount, notes, pauses, travel_time_minutes, expenses } = req.body;
     if (!client_id || !start_time) {
       res.status(400).json({ success: false, error: "client_id and start_time are required" });
       return;
@@ -77,18 +77,13 @@ timeEntriesRouter.post("/time-entries", requireAuth, async (req: AuthRequest, re
       return;
     }
 
-    const insertId = id || undefined;
-    const query = insertId
-      ? `INSERT INTO time_entries (id, user_id, client_id, service_id, start_time, end_time, duration_minutes, billable_minutes, total_amount, notes, pauses, travel_time_minutes, expenses) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *`
-      : `INSERT INTO time_entries (user_id, client_id, service_id, start_time, end_time, duration_minutes, billable_minutes, total_amount, notes, pauses, travel_time_minutes, expenses) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`;
-
-    const params = insertId
-      ? [insertId, req.userId, client_id, service_id || null, start_time, end_time || null, duration_minutes || 0, billable_minutes || 0, total_amount || 0, notes || null, JSON.stringify(pauses || []), travel_time_minutes || 0, expenses || 0]
-      : [req.userId, client_id, service_id || null, start_time, end_time || null, duration_minutes || 0, billable_minutes || 0, total_amount || 0, notes || null, JSON.stringify(pauses || []), travel_time_minutes || 0, expenses || 0];
+    const query = `INSERT INTO time_entries (user_id, client_id, service_id, start_time, end_time, duration_minutes, billable_minutes, total_amount, notes, pauses, travel_time_minutes, expenses) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`;
+    const params = [req.userId, client_id, service_id || null, start_time, end_time || null, duration_minutes || 0, billable_minutes || 0, total_amount || 0, notes || null, JSON.stringify(pauses || []), travel_time_minutes || 0, expenses || 0];
 
     const result = await pool.query(query, params);
     res.status(201).json({ success: true, timeEntry: result.rows[0] });
-  } catch {
+  } catch (err) {
+    console.error("[TIME_ENTRIES] Failed to create time entry:", err);
     res.status(500).json({ success: false, error: "Failed to create time entry" });
   }
 });
