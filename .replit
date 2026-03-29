@@ -28,7 +28,7 @@ timeoutMs = 20000
 [userenv]
 
 [userenv.shared]
-SMTP_HOST = "relay.dnexit.com"
+SMTP_HOST = "relay.dnsxit.com"
 SMTP_PORT = "587"
 SMTP_USER = "powerlanrelay"
 SMTP_PASS = "St@ffing2011"
