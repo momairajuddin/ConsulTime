@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import {
   View,
   Text,
@@ -8,11 +8,30 @@ import {
   TextInput,
   Platform,
   Alert,
+  ScrollView,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "@/contexts/ThemeContext";
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+function getDaysInMonth(year: number, month: number) {
+  return new Date(year, month + 1, 0).getDate();
+}
+
+function getFirstDayOfMonth(year: number, month: number) {
+  return new Date(year, month, 1).getDay();
+}
+
+function isSameDay(a: Date, b: Date) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
 
 interface ManualTimeModalProps {
   visible: boolean;
@@ -24,12 +43,61 @@ export default function ManualTimeModal({ visible, onClose, onSubmit }: ManualTi
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const now = new Date();
+
+  const [selectedDate, setSelectedDate] = useState(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+  const [calendarMonth, setCalendarMonth] = useState(now.getMonth());
+  const [calendarYear, setCalendarYear] = useState(now.getFullYear());
+
   const [startHour, setStartHour] = useState(String(now.getHours()).padStart(2, "0"));
   const [startMinute, setStartMinute] = useState("00");
   const [endHour, setEndHour] = useState(String(now.getHours()).padStart(2, "0"));
   const [endMinute, setEndMinute] = useState(String(now.getMinutes()).padStart(2, "0"));
 
   const s = useMemo(() => createStyles(colors), [colors]);
+
+  const daysInMonth = getDaysInMonth(calendarYear, calendarMonth);
+  const firstDay = getFirstDayOfMonth(calendarYear, calendarMonth);
+
+  const calendarDays = useMemo(() => {
+    const days: (number | null)[] = [];
+    for (let i = 0; i < firstDay; i++) days.push(null);
+    for (let d = 1; d <= daysInMonth; d++) days.push(d);
+    while (days.length % 7 !== 0) days.push(null);
+    return days;
+  }, [firstDay, daysInMonth]);
+
+  const goToPrevMonth = useCallback(() => {
+    if (calendarMonth === 0) {
+      setCalendarMonth(11);
+      setCalendarYear((y) => y - 1);
+    } else {
+      setCalendarMonth((m) => m - 1);
+    }
+  }, [calendarMonth]);
+
+  const goToNextMonth = useCallback(() => {
+    if (calendarMonth === 11) {
+      setCalendarMonth(0);
+      setCalendarYear((y) => y + 1);
+    } else {
+      setCalendarMonth((m) => m + 1);
+    }
+  }, [calendarMonth]);
+
+  const handleDayPress = useCallback((day: number) => {
+    const newDate = new Date(calendarYear, calendarMonth, day);
+    setSelectedDate(newDate);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  }, [calendarYear, calendarMonth]);
+
+  const formattedSelectedDate = useMemo(() => {
+    return selectedDate.toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  }, [selectedDate]);
 
   const handleSubmit = () => {
     const sH = parseInt(startHour, 10);
@@ -46,9 +114,9 @@ export default function ManualTimeModal({ visible, onClose, onSubmit }: ManualTi
       return;
     }
 
-    const start = new Date();
+    const start = new Date(selectedDate);
     start.setHours(sH, sM, 0, 0);
-    const end = new Date();
+    const end = new Date(selectedDate);
     end.setHours(eH, eM, 0, 0);
 
     if (end <= start) {
@@ -60,6 +128,8 @@ export default function ManualTimeModal({ visible, onClose, onSubmit }: ManualTi
     onSubmit(start, end);
   };
 
+  const today = new Date();
+
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
       <View style={[s.container, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
@@ -70,7 +140,68 @@ export default function ManualTimeModal({ visible, onClose, onSubmit }: ManualTi
           </TouchableOpacity>
         </View>
 
-        <View style={s.content}>
+        <ScrollView style={s.scrollView} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+          <View style={s.calendarCard}>
+            <View style={s.calendarHeader}>
+              <TouchableOpacity onPress={goToPrevMonth} style={s.calendarNavBtn} activeOpacity={0.7}>
+                <Feather name="chevron-left" size={20} color={colors.text} />
+              </TouchableOpacity>
+              <Text style={s.calendarTitle}>
+                {MONTH_NAMES[calendarMonth]} {calendarYear}
+              </Text>
+              <TouchableOpacity onPress={goToNextMonth} style={s.calendarNavBtn} activeOpacity={0.7}>
+                <Feather name="chevron-right" size={20} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={s.weekdayRow}>
+              {WEEKDAYS.map((wd) => (
+                <View key={wd} style={s.weekdayCell}>
+                  <Text style={s.weekdayText}>{wd}</Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={s.daysGrid}>
+              {calendarDays.map((day, index) => {
+                if (day === null) {
+                  return <View key={`empty-${index}`} style={s.dayCell} />;
+                }
+                const cellDate = new Date(calendarYear, calendarMonth, day);
+                const isSelected = isSameDay(cellDate, selectedDate);
+                const isToday = isSameDay(cellDate, today);
+
+                return (
+                  <TouchableOpacity
+                    key={`day-${day}`}
+                    style={[
+                      s.dayCell,
+                      isToday && !isSelected && s.dayCellToday,
+                      isSelected && s.dayCellSelected,
+                    ]}
+                    onPress={() => handleDayPress(day)}
+                    activeOpacity={0.7}
+                  >
+                    <Text
+                      style={[
+                        s.dayText,
+                        isToday && !isSelected && s.dayTextToday,
+                        isSelected && s.dayTextSelected,
+                      ]}
+                    >
+                      {day}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={s.selectedDateBadge}>
+            <Feather name="calendar" size={14} color={colors.primary} />
+            <Text style={s.selectedDateText}>{formattedSelectedDate}</Text>
+          </View>
+
           <View style={s.timeSection}>
             <Text style={s.label}>Start Time</Text>
             <View style={s.timeInputRow}>
@@ -141,7 +272,7 @@ export default function ManualTimeModal({ visible, onClose, onSubmit }: ManualTi
             <Feather name="check" size={20} color="#fff" />
             <Text style={s.submitText}>Confirm Time</Text>
           </TouchableOpacity>
-        </View>
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -152,7 +283,24 @@ const createStyles = (colors: any) =>
     container: { flex: 1, backgroundColor: colors.background },
     header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.borderLight },
     title: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: colors.text },
-    content: { padding: 24, gap: 28 },
+    scrollView: { flex: 1 },
+    content: { padding: 20, gap: 20, paddingBottom: 40 },
+    calendarCard: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: colors.borderLight, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 2 },
+    calendarHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
+    calendarNavBtn: { padding: 6, borderRadius: 8, backgroundColor: colors.surfaceSecondary },
+    calendarTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: colors.text },
+    weekdayRow: { flexDirection: "row", marginBottom: 6 },
+    weekdayCell: { flex: 1, alignItems: "center", paddingVertical: 4 },
+    weekdayText: { fontSize: 12, fontFamily: "Inter_500Medium", color: colors.textTertiary, textTransform: "uppercase" },
+    daysGrid: { flexDirection: "row", flexWrap: "wrap" },
+    dayCell: { width: "14.28%", alignItems: "center", justifyContent: "center", paddingVertical: 8 },
+    dayCellToday: { borderRadius: 20, borderWidth: 1.5, borderColor: colors.primary },
+    dayCellSelected: { borderRadius: 20, backgroundColor: colors.primary },
+    dayText: { fontSize: 15, fontFamily: "Inter_400Regular", color: colors.text },
+    dayTextToday: { fontFamily: "Inter_600SemiBold", color: colors.primary },
+    dayTextSelected: { fontFamily: "Inter_600SemiBold", color: "#fff" },
+    selectedDateBadge: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.primaryLight, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 16 },
+    selectedDateText: { fontSize: 15, fontFamily: "Inter_500Medium", color: colors.primaryDark },
     timeSection: { gap: 10 },
     label: { fontSize: 14, fontFamily: "Inter_500Medium", color: colors.textSecondary, textTransform: "uppercase", letterSpacing: 0.5 },
     timeInputRow: { flexDirection: "row", alignItems: "center", gap: 8 },
