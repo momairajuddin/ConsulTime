@@ -14,8 +14,10 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import ProximityAlert from "@/components/ProximityAlert";
 import { TimerProvider } from "@/contexts/TimerContext";
 import { ClientsProvider } from "@/contexts/ClientsContext";
+import { LocationProvider } from "@/contexts/LocationContext";
 import Colors from "@/constants/colors";
 
 SplashScreen.preventAutoHideAsync();
@@ -67,7 +69,10 @@ export default function RootLayout() {
             <KeyboardProvider>
               <ClientsProvider>
                 <TimerProvider>
-                  <RootLayoutNav />
+                  <LocationProvider>
+                    <RootLayoutNav />
+                    <ProximityAlert />
+                  </LocationProvider>
                 </TimerProvider>
               </ClientsProvider>
             </KeyboardProvider>

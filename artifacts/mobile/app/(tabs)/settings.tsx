@@ -1,14 +1,14 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Platform, Alert, Linking } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, Platform, Alert } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Colors from "@/constants/colors";
+import { useLocation } from "@/contexts/LocationContext";
 
 export default function SettingsScreen() {
-  const insets = useSafeAreaInsets();
   const webTopPadding = Platform.OS === "web" ? 67 : 0;
+  const { hasPermission, isMonitoring, requestPermission } = useLocation();
 
   const handleClearData = () => {
     Alert.alert("Clear All Data", "This will remove all clients and time entries. This cannot be undone.", [
@@ -25,7 +25,32 @@ export default function SettingsScreen() {
     ]);
   };
 
+  const handleLocationToggle = async () => {
+    if (hasPermission) {
+      Alert.alert("Location Active", "Location monitoring is already enabled. Proximity alerts will trigger when you are near a client with saved GPS coordinates.");
+    } else {
+      const granted = await requestPermission();
+      if (granted) {
+        Alert.alert("Enabled", "Location monitoring is now active. You'll get proximity alerts when near clients with saved GPS coordinates.");
+      } else {
+        Alert.alert("Permission Denied", "Please enable location access in your device settings to use proximity alerts.");
+      }
+    }
+  };
+
+  const locationStatus = hasPermission
+    ? isMonitoring
+      ? "Active — monitoring nearby clients"
+      : "Enabled — will monitor when app is open"
+    : "Disabled — tap to enable";
+
   const settingsItems = [
+    {
+      icon: "map-pin" as const,
+      title: "Location Monitoring",
+      subtitle: locationStatus,
+      onPress: handleLocationToggle,
+    },
     {
       icon: "database" as const,
       title: "Supabase Sync",
@@ -71,7 +96,11 @@ export default function SettingsScreen() {
               </Text>
               <Text style={styles.settingsSubtitle}>{item.subtitle}</Text>
             </View>
-            <Feather name="chevron-right" size={18} color={Colors.light.textTertiary} />
+            {item.icon === "map-pin" && hasPermission ? (
+              <View style={styles.activeDot} />
+            ) : (
+              <Feather name="chevron-right" size={18} color={Colors.light.textTertiary} />
+            )}
           </TouchableOpacity>
         ))}
       </View>
@@ -149,6 +178,12 @@ const styles = StyleSheet.create({
   },
   destructiveText: {
     color: Colors.light.error,
+  },
+  activeDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: Colors.light.success,
   },
   aboutCard: {
     backgroundColor: Colors.light.surface,

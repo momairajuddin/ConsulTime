@@ -45,25 +45,30 @@ Time tracking and billing app built with Expo (React Native).
 
 ### App Structure
 - **Navigation**: Tab bar (Home, Clients, Summary, Settings) + Stack (Timer screen as fullscreen modal)
-- **State management**: React Context (TimerContext, ClientsContext) with AsyncStorage persistence
-- **Backend**: Supabase (configured via `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`)
+- **State management**: React Context (TimerContext, ClientsContext, LocationContext) with AsyncStorage persistence
+- **Backend**: Supabase (configured via `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`), lazy-init to avoid crashes when not configured
+- **Geolocation**: expo-location foreground monitoring with proximity alerts (~150ft / 45.72m)
 - **Theme**: Light modern UI with teal (#0D9488) primary color, Inter font, rounded corners, subtle shadows
 
 ### Screens
-- `app/(tabs)/index.tsx` — Home: date/time display, client selector, Start Timer / Specify Time / Cancel buttons
-- `app/timer.tsx` — Timer: live elapsed time display with stop/cancel controls
-- `app/(tabs)/clients.tsx` — Clients: list view with add/delete, FAB for new client
-- `app/(tabs)/summary.tsx` — Summary: stats cards (total time, earnings, entries), time entry list
-- `app/(tabs)/settings.tsx` — Settings: Supabase sync, export, clear data
+- `app/(tabs)/index.tsx` — Home: date/time display, client selector, Start Timer / Specify Time / Cancel buttons, manual time with billing rules + mandatory notes
+- `app/timer.tsx` — Timer: live elapsed time, pause/resume with optional reason, stop with mandatory notes modal, billing rules applied
+- `app/(tabs)/clients.tsx` — Clients: list view with add/delete, FAB for new client, GPS coordinate input with "Use current location" button
+- `app/(tabs)/summary.tsx` — Summary: stats cards (billable time, earnings, entries), time entry list with notes and pause badges
+- `app/(tabs)/settings.tsx` — Settings: location monitoring toggle, Supabase sync, export, clear data
 
 ### Key Files
 - `constants/colors.ts` — Global theme colors
-- `contexts/TimerContext.tsx` — Timer state, time entries persistence
+- `contexts/TimerContext.tsx` — Timer state with pause/resume, time entries persistence, Supabase sync
 - `contexts/ClientsContext.tsx` — Client CRUD with AsyncStorage
+- `contexts/LocationContext.tsx` — Foreground location monitoring, proximity detection, cooldown after dismissal
 - `components/ClientSelector.tsx` — Searchable client picker modal
 - `components/ManualTimeModal.tsx` — Manual start/end time entry
-- `lib/supabase.ts` — Supabase client configuration
-- `lib/types.ts` — TypeScript interfaces (Client, TimeEntry, PredefinedNote, Service)
+- `components/NotesModal.tsx` — Mandatory notes on timer stop with predefined note chips + free text
+- `components/ProximityAlert.tsx` — "You are near [Client]. Start timer?" popup
+- `lib/supabase.ts` — Lazy-init Supabase client (graceful fallback when not configured)
+- `lib/billing.ts` — Rounding rules (start down 15min, end up 15min), 30min increments, 2h minimum billable
+- `lib/types.ts` — TypeScript interfaces (Client, TimeEntry, PauseEntry, PredefinedNote, Service)
 
 ### Supabase Schema
 SQL schema at `supabase/schema.sql` with tables:

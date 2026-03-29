@@ -9,10 +9,12 @@ import {
   TextInput,
   Modal,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
+import * as Location from "expo-location";
 import Colors from "@/constants/colors";
 import { useClients } from "@/contexts/ClientsContext";
 import type { Client } from "@/lib/types";
@@ -25,10 +27,23 @@ export default function ClientsScreen() {
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
   const [rate, setRate] = useState("");
+  const [latitude, setLatitude] = useState("");
+  const [longitude, setLongitude] = useState("");
+  const [fetchingLocation, setFetchingLocation] = useState(false);
 
   const handleAdd = () => {
     if (!name.trim()) {
       Alert.alert("Required", "Client name is required.");
+      return;
+    }
+    const lat = parseFloat(latitude);
+    const lng = parseFloat(longitude);
+    if (latitude.trim() && (isNaN(lat) || lat < -90 || lat > 90)) {
+      Alert.alert("Invalid Latitude", "Latitude must be between -90 and 90.");
+      return;
+    }
+    if (longitude.trim() && (isNaN(lng) || lng < -180 || lng > 180)) {
+      Alert.alert("Invalid Longitude", "Longitude must be between -180 and 180.");
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -37,14 +52,39 @@ export default function ClientsScreen() {
       address: address.trim() || null,
       phone: phone.trim() || null,
       hourly_rate: parseFloat(rate) || 0,
-      latitude: null,
-      longitude: null,
+      latitude: isNaN(lat) ? null : lat,
+      longitude: isNaN(lng) ? null : lng,
     });
     setShowAddModal(false);
+    resetForm();
+  };
+
+  const resetForm = () => {
     setName("");
     setAddress("");
     setPhone("");
     setRate("");
+    setLatitude("");
+    setLongitude("");
+  };
+
+  const handleUseCurrentLocation = async () => {
+    setFetchingLocation(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("Permission Denied", "Location permission is required to use this feature.");
+        return;
+      }
+      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      setLatitude(loc.coords.latitude.toFixed(7));
+      setLongitude(loc.coords.longitude.toFixed(7));
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch {
+      Alert.alert("Error", "Could not get your current location.");
+    } finally {
+      setFetchingLocation(false);
+    }
   };
 
   const handleDelete = (client: Client) => {
@@ -81,7 +121,13 @@ export default function ClientsScreen() {
             <View style={styles.clientDetails}>
               <Text style={styles.clientName}>{item.name}</Text>
               <Text style={styles.clientMeta}>${item.hourly_rate.toFixed(2)}/hr</Text>
-              {item.phone && <Text style={styles.clientMeta}>{item.phone}</Text>}
+              {item.phone ? <Text style={styles.clientMeta}>{item.phone}</Text> : null}
+              {item.latitude != null && item.longitude != null ? (
+                <View style={styles.locationBadge}>
+                  <Feather name="map-pin" size={11} color={Colors.light.primary} />
+                  <Text style={styles.locationBadgeText}>Location saved</Text>
+                </View>
+              ) : null}
             </View>
             <TouchableOpacity
               onPress={() => handleDelete(item)}
@@ -113,7 +159,7 @@ export default function ClientsScreen() {
         <View style={[styles.modalContainer, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>New Client</Text>
-            <TouchableOpacity onPress={() => setShowAddModal(false)}>
+            <TouchableOpacity onPress={() => { setShowAddModal(false); resetForm(); }}>
               <Feather name="x" size={24} color={Colors.light.text} />
             </TouchableOpacity>
           </View>
@@ -159,6 +205,42 @@ export default function ClientsScreen() {
                 placeholderTextColor={Colors.light.textTertiary}
                 keyboardType="decimal-pad"
               />
+            </View>
+            <View style={styles.field}>
+              <Text style={styles.fieldLabel}>GPS Coordinates</Text>
+              <View style={styles.coordRow}>
+                <TextInput
+                  style={[styles.input, styles.coordInput]}
+                  value={latitude}
+                  onChangeText={setLatitude}
+                  placeholder="Latitude"
+                  placeholderTextColor={Colors.light.textTertiary}
+                  keyboardType="decimal-pad"
+                />
+                <TextInput
+                  style={[styles.input, styles.coordInput]}
+                  value={longitude}
+                  onChangeText={setLongitude}
+                  placeholder="Longitude"
+                  placeholderTextColor={Colors.light.textTertiary}
+                  keyboardType="decimal-pad"
+                />
+              </View>
+              <TouchableOpacity
+                style={styles.locationButton}
+                onPress={handleUseCurrentLocation}
+                activeOpacity={0.7}
+                disabled={fetchingLocation}
+              >
+                {fetchingLocation ? (
+                  <ActivityIndicator size="small" color={Colors.light.primary} />
+                ) : (
+                  <Feather name="crosshair" size={16} color={Colors.light.primary} />
+                )}
+                <Text style={styles.locationButtonText}>
+                  {fetchingLocation ? "Getting location..." : "Use current location"}
+                </Text>
+              </TouchableOpacity>
             </View>
             <TouchableOpacity style={styles.saveButton} onPress={handleAdd} activeOpacity={0.8}>
               <Text style={styles.saveButtonText}>Add Client</Text>
@@ -225,6 +307,17 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     color: Colors.light.textSecondary,
     marginTop: 2,
+  },
+  locationBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 4,
+  },
+  locationBadgeText: {
+    fontSize: 11,
+    fontFamily: "Inter_500Medium",
+    color: Colors.light.primary,
   },
   emptyState: {
     alignItems: "center",
@@ -299,6 +392,28 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Inter_400Regular",
     color: Colors.light.text,
+  },
+  coordRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  coordInput: {
+    flex: 1,
+  },
+  locationButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: Colors.light.primaryLight,
+    marginTop: 4,
+  },
+  locationButtonText: {
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
+    color: Colors.light.primary,
   },
   saveButton: {
     backgroundColor: Colors.light.primary,
