@@ -80,19 +80,32 @@ export default function TimerScreen() {
   };
 
   const handleStop = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const result = stopTimer();
-    if (result && client) {
-      setNotesModalData({
-        roundedStart: result.roundedStart,
-        roundedEnd: result.roundedEnd,
-        actualMinutes: result.actualMinutes,
-        billableMinutes: result.billableMinutes,
-        pauses: result.pauses,
-      });
-    } else {
-      router.back();
-    }
+    Alert.alert(
+      "Stop Timer",
+      "Are you sure you want to stop the timer?",
+      [
+        { text: "No", style: "cancel" },
+        {
+          text: "Yes",
+          style: "destructive",
+          onPress: () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            const result = stopTimer();
+            if (result && client) {
+              setNotesModalData({
+                roundedStart: result.roundedStart,
+                roundedEnd: result.roundedEnd,
+                actualMinutes: result.actualMinutes,
+                billableMinutes: result.billableMinutes,
+                pauses: result.pauses,
+              });
+            } else {
+              router.back();
+            }
+          },
+        },
+      ]
+    );
   };
 
   const handleNotesSave = (data: NotesSubmitData) => {
