@@ -9,24 +9,35 @@ import {
   Platform,
   Alert,
   ScrollView,
+  KeyboardAvoidingView,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
-import { formatDuration } from "@/lib/billing";
+import { formatDuration, calculateTotalAmount } from "@/lib/billing";
+import type { Client } from "@/lib/types";
+
+export interface NotesSubmitData {
+  notes: string;
+  expenses: number;
+  travelTimeMinutes: number;
+  selectedClient: Client;
+}
 
 interface NotesModalProps {
   visible: boolean;
   onClose: () => void;
-  onSubmit: (notes: string) => void;
+  onSubmit: (data: NotesSubmitData) => void;
   predefinedNotes: string[];
   roundedStart: Date;
   roundedEnd: Date;
   actualMinutes: number;
   billableMinutes: number;
-  totalAmount: number;
-  clientName: string;
+  hourlyRate: number;
+  client: Client;
+  clients: Client[];
+  allowClientSwitch?: boolean;
 }
 
 export default function NotesModal({
@@ -38,12 +49,24 @@ export default function NotesModal({
   roundedEnd,
   actualMinutes,
   billableMinutes,
-  totalAmount,
-  clientName,
+  hourlyRate,
+  client: initialClient,
+  clients,
+  allowClientSwitch = false,
 }: NotesModalProps) {
   const insets = useSafeAreaInsets();
   const [notes, setNotes] = useState("");
   const [selectedPredefined, setSelectedPredefined] = useState<string[]>([]);
+  const [expensesText, setExpensesText] = useState("");
+  const [travelTimeText, setTravelTimeText] = useState("");
+  const [selectedClient, setSelectedClient] = useState<Client>(initialClient);
+  const [showClientPicker, setShowClientPicker] = useState(false);
+
+  const currentRate = selectedClient.hourly_rate;
+  const totalAmount = calculateTotalAmount(billableMinutes, currentRate);
+  const expenses = parseFloat(expensesText) || 0;
+  const travelMinutes = parseInt(travelTimeText, 10) || 0;
+  const grandTotal = totalAmount + expenses;
 
   const togglePredefined = (note: string) => {
     setSelectedPredefined((prev) =>
@@ -60,10 +83,31 @@ export default function NotesModal({
       return;
     }
 
+    if (expensesText.trim() && isNaN(parseFloat(expensesText))) {
+      Alert.alert("Invalid Expenses", "Please enter a valid number for expenses.");
+      return;
+    }
+
+    if (travelTimeText.trim() && isNaN(parseInt(travelTimeText, 10))) {
+      Alert.alert("Invalid Travel Time", "Please enter a valid number of minutes.");
+      return;
+    }
+
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    onSubmit(allNotes.join("; "));
+    onSubmit({
+      notes: allNotes.join("; "),
+      expenses,
+      travelTimeMinutes: travelMinutes,
+      selectedClient,
+    });
+    resetForm();
+  };
+
+  const resetForm = () => {
     setNotes("");
     setSelectedPredefined([]);
+    setExpensesText("");
+    setTravelTimeText("");
   };
 
   const handleCancel = () => {
@@ -73,8 +117,7 @@ export default function NotesModal({
         text: "Discard",
         style: "destructive",
         onPress: () => {
-          setNotes("");
-          setSelectedPredefined([]);
+          resetForm();
           onClose();
         },
       },
@@ -86,85 +129,202 @@ export default function NotesModal({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
-      <View style={[styles.container, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={handleCancel} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-            <Feather name="arrow-left" size={24} color={Colors.light.text} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Session Notes</Text>
-          <View style={{ width: 24 }} />
-        </View>
-
-        <ScrollView style={styles.scrollContent} contentContainerStyle={styles.scrollInner}>
-          <View style={styles.summaryCard}>
-            <Text style={styles.summaryClient}>{clientName}</Text>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Time</Text>
-              <Text style={styles.summaryValue}>
-                {formatTimeStr(roundedStart)} - {formatTimeStr(roundedEnd)}
-              </Text>
-            </View>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Actual</Text>
-              <Text style={styles.summaryValue}>{formatDuration(actualMinutes)}</Text>
-            </View>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Billable</Text>
-              <Text style={[styles.summaryValue, styles.billableValue]}>{formatDuration(billableMinutes)}</Text>
-            </View>
-            <View style={[styles.summaryRow, styles.totalRow]}>
-              <Text style={styles.totalLabel}>Total</Text>
-              <Text style={styles.totalValue}>${totalAmount.toFixed(2)}</Text>
-            </View>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <View style={[styles.container, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
+          <View style={styles.header}>
+            <TouchableOpacity onPress={handleCancel} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+              <Feather name="arrow-left" size={24} color={Colors.light.text} />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Session Details</Text>
+            <View style={{ width: 24 }} />
           </View>
 
-          <Text style={styles.sectionLabel}>Quick Notes</Text>
-          <View style={styles.chipsContainer}>
-            {predefinedNotes.map((note) => {
-              const isSelected = selectedPredefined.includes(note);
+          <ScrollView style={styles.scrollContent} contentContainerStyle={styles.scrollInner} keyboardShouldPersistTaps="handled">
+            <View style={styles.summaryCard}>
+              <View style={styles.clientRow}>
+                <Text style={styles.summaryClient}>{selectedClient.name}</Text>
+                {allowClientSwitch ? (
+                  <TouchableOpacity
+                    style={styles.switchClientBtn}
+                    onPress={() => setShowClientPicker(true)}
+                    activeOpacity={0.7}
+                  >
+                    <Feather name="repeat" size={14} color={Colors.light.primary} />
+                    <Text style={styles.switchClientText}>Switch</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Time</Text>
+                <Text style={styles.summaryValue}>
+                  {formatTimeStr(roundedStart)} - {formatTimeStr(roundedEnd)}
+                </Text>
+              </View>
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Actual</Text>
+                <Text style={styles.summaryValue}>{formatDuration(actualMinutes)}</Text>
+              </View>
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Billable</Text>
+                <Text style={[styles.summaryValue, styles.billableValue]}>{formatDuration(billableMinutes)}</Text>
+              </View>
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Rate</Text>
+                <Text style={styles.summaryValue}>${currentRate.toFixed(2)}/hr</Text>
+              </View>
+              <View style={[styles.summaryRow, styles.totalRow]}>
+                <Text style={styles.totalLabel}>Session Total</Text>
+                <Text style={styles.totalValue}>${totalAmount.toFixed(2)}</Text>
+              </View>
+            </View>
+
+            <Text style={styles.sectionLabel}>Quick Notes</Text>
+            <View style={styles.chipsContainer}>
+              {predefinedNotes.map((note) => {
+                const isSelected = selectedPredefined.includes(note);
+                return (
+                  <TouchableOpacity
+                    key={note}
+                    style={[styles.chip, isSelected && styles.chipSelected]}
+                    onPress={() => togglePredefined(note)}
+                    activeOpacity={0.7}
+                  >
+                    {isSelected ? (
+                      <Feather name="check" size={14} color="#fff" />
+                    ) : null}
+                    <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
+                      {note}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <Text style={styles.sectionLabel}>Additional Notes</Text>
+            <TextInput
+              style={styles.textArea}
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="Add any extra details..."
+              placeholderTextColor={Colors.light.textTertiary}
+              multiline
+              numberOfLines={3}
+              textAlignVertical="top"
+            />
+
+            <Text style={styles.sectionLabel}>Extras</Text>
+            <View style={styles.extrasCard}>
+              <View style={styles.extraRow}>
+                <View style={styles.extraLabelRow}>
+                  <Feather name="dollar-sign" size={16} color={Colors.light.primary} />
+                  <Text style={styles.extraLabel}>Expenses</Text>
+                </View>
+                <TextInput
+                  style={styles.extraInput}
+                  value={expensesText}
+                  onChangeText={(t) => setExpensesText(t.replace(/[^0-9.]/g, ""))}
+                  placeholder="0.00"
+                  placeholderTextColor={Colors.light.textTertiary}
+                  keyboardType="decimal-pad"
+                />
+              </View>
+              <View style={styles.extraDivider} />
+              <View style={styles.extraRow}>
+                <View style={styles.extraLabelRow}>
+                  <Feather name="navigation" size={16} color={Colors.light.primary} />
+                  <Text style={styles.extraLabel}>Travel Time</Text>
+                </View>
+                <View style={styles.extraInputRow}>
+                  <TextInput
+                    style={styles.extraInput}
+                    value={travelTimeText}
+                    onChangeText={(t) => setTravelTimeText(t.replace(/[^0-9]/g, ""))}
+                    placeholder="0"
+                    placeholderTextColor={Colors.light.textTertiary}
+                    keyboardType="number-pad"
+                  />
+                  <Text style={styles.extraUnit}>min</Text>
+                </View>
+              </View>
+            </View>
+
+            {expenses > 0 ? (
+              <View style={styles.grandTotalCard}>
+                <View style={styles.summaryRow}>
+                  <Text style={styles.summaryLabel}>Session</Text>
+                  <Text style={styles.summaryValue}>${totalAmount.toFixed(2)}</Text>
+                </View>
+                <View style={styles.summaryRow}>
+                  <Text style={styles.summaryLabel}>Expenses</Text>
+                  <Text style={styles.summaryValue}>${expenses.toFixed(2)}</Text>
+                </View>
+                <View style={[styles.summaryRow, styles.totalRow]}>
+                  <Text style={styles.totalLabel}>Grand Total</Text>
+                  <Text style={styles.totalValue}>${grandTotal.toFixed(2)}</Text>
+                </View>
+              </View>
+            ) : null}
+          </ScrollView>
+
+          <View style={[styles.footer, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 16) }]}>
+            <TouchableOpacity
+              style={styles.saveButton}
+              onPress={handleSubmit}
+              activeOpacity={0.8}
+              testID="save-notes-btn"
+            >
+              <Feather name="check" size={20} color="#fff" />
+              <Text style={styles.saveButtonText}>Save Entry — ${grandTotal.toFixed(2)}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+
+      <Modal visible={showClientPicker} animationType="slide" presentationStyle="pageSheet">
+        <View style={[styles.container, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
+          <View style={styles.header}>
+            <TouchableOpacity onPress={() => setShowClientPicker(false)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+              <Feather name="arrow-left" size={24} color={Colors.light.text} />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Switch Client</Text>
+            <View style={{ width: 24 }} />
+          </View>
+          <ScrollView style={styles.scrollContent} contentContainerStyle={styles.clientListContent}>
+            {clients.map((c) => {
+              const isActive = c.id === selectedClient.id;
               return (
                 <TouchableOpacity
-                  key={note}
-                  style={[styles.chip, isSelected && styles.chipSelected]}
-                  onPress={() => togglePredefined(note)}
+                  key={c.id}
+                  style={[styles.clientPickerItem, isActive && styles.clientPickerItemActive]}
+                  onPress={() => {
+                    setSelectedClient(c);
+                    setShowClientPicker(false);
+                  }}
                   activeOpacity={0.7}
                 >
-                  {isSelected ? (
-                    <Feather name="check" size={14} color="#fff" />
+                  <View style={[styles.clientAvatar, isActive && styles.clientAvatarActive]}>
+                    <Text style={[styles.clientAvatarText, isActive && styles.clientAvatarTextActive]}>
+                      {c.name.charAt(0)}
+                    </Text>
+                  </View>
+                  <View style={styles.clientPickerInfo}>
+                    <Text style={[styles.clientPickerName, isActive && styles.clientPickerNameActive]}>
+                      {c.name}
+                    </Text>
+                    <Text style={styles.clientPickerRate}>${c.hourly_rate.toFixed(2)}/hr</Text>
+                  </View>
+                  {isActive ? (
+                    <Feather name="check-circle" size={20} color={Colors.light.primary} />
                   ) : null}
-                  <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
-                    {note}
-                  </Text>
                 </TouchableOpacity>
               );
             })}
-          </View>
-
-          <Text style={styles.sectionLabel}>Additional Notes</Text>
-          <TextInput
-            style={styles.textArea}
-            value={notes}
-            onChangeText={setNotes}
-            placeholder="Add any extra details..."
-            placeholderTextColor={Colors.light.textTertiary}
-            multiline
-            numberOfLines={4}
-            textAlignVertical="top"
-          />
-        </ScrollView>
-
-        <View style={[styles.footer, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 16) }]}>
-          <TouchableOpacity
-            style={styles.saveButton}
-            onPress={handleSubmit}
-            activeOpacity={0.8}
-            testID="save-notes-btn"
-          >
-            <Feather name="check" size={20} color="#fff" />
-            <Text style={styles.saveButtonText}>Save Entry</Text>
-          </TouchableOpacity>
+          </ScrollView>
         </View>
-      </View>
+      </Modal>
     </Modal>
   );
 }
@@ -193,7 +353,8 @@ const styles = StyleSheet.create({
   },
   scrollInner: {
     padding: 20,
-    gap: 20,
+    gap: 16,
+    paddingBottom: 40,
   },
   summaryCard: {
     backgroundColor: Colors.light.surface,
@@ -208,11 +369,30 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 1,
   },
+  clientRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 4,
+  },
   summaryClient: {
     fontSize: 18,
     fontFamily: "Inter_600SemiBold",
     color: Colors.light.text,
-    marginBottom: 4,
+  },
+  switchClientBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: Colors.light.primaryLight,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  switchClientText: {
+    fontSize: 13,
+    fontFamily: "Inter_500Medium",
+    color: Colors.light.primary,
   },
   summaryRow: {
     flexDirection: "row",
@@ -294,7 +474,67 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: "Inter_400Regular",
     color: Colors.light.text,
-    minHeight: 100,
+    minHeight: 80,
+  },
+  extrasCard: {
+    backgroundColor: Colors.light.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.light.borderLight,
+    overflow: "hidden",
+  },
+  extraRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  extraLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  extraLabel: {
+    fontSize: 15,
+    fontFamily: "Inter_500Medium",
+    color: Colors.light.text,
+  },
+  extraInputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  extraInput: {
+    backgroundColor: Colors.light.surfaceSecondary,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 15,
+    fontFamily: "Inter_500Medium",
+    color: Colors.light.text,
+    textAlign: "right",
+    minWidth: 80,
+  },
+  extraUnit: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    color: Colors.light.textTertiary,
+  },
+  extraDivider: {
+    height: 1,
+    backgroundColor: Colors.light.borderLight,
+    marginHorizontal: 16,
+  },
+  grandTotalCard: {
+    backgroundColor: Colors.light.successLight,
+    borderRadius: 16,
+    padding: 16,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: Colors.light.success + "30",
   },
   footer: {
     paddingHorizontal: 20,
@@ -320,5 +560,60 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontFamily: "Inter_600SemiBold",
     color: "#fff",
+  },
+  clientListContent: {
+    padding: 16,
+    gap: 8,
+  },
+  clientPickerItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.light.surface,
+    borderRadius: 14,
+    padding: 14,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: Colors.light.borderLight,
+  },
+  clientPickerItemActive: {
+    borderColor: Colors.light.primary,
+    backgroundColor: Colors.light.primaryLight,
+  },
+  clientAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.light.surfaceSecondary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  clientAvatarActive: {
+    backgroundColor: Colors.light.primary,
+  },
+  clientAvatarText: {
+    fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.light.textSecondary,
+  },
+  clientAvatarTextActive: {
+    color: "#fff",
+  },
+  clientPickerInfo: {
+    flex: 1,
+  },
+  clientPickerName: {
+    fontSize: 16,
+    fontFamily: "Inter_500Medium",
+    color: Colors.light.text,
+  },
+  clientPickerNameActive: {
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.light.primaryDark,
+  },
+  clientPickerRate: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    color: Colors.light.textSecondary,
+    marginTop: 2,
   },
 });

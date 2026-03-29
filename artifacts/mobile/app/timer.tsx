@@ -15,14 +15,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useTimer } from "@/contexts/TimerContext";
-import { formatElapsedSeconds, calculateTotalAmount, formatDuration } from "@/lib/billing";
-import NotesModal from "@/components/NotesModal";
+import { useClients } from "@/contexts/ClientsContext";
+import { formatElapsedSeconds, calculateTotalAmount } from "@/lib/billing";
+import NotesModal, { type NotesSubmitData } from "@/components/NotesModal";
 
 export default function TimerScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const {
     timerState,
+    selectClient,
     pauseTimer,
     resumeTimer,
     stopTimer,
@@ -30,15 +32,16 @@ export default function TimerScreen() {
     addTimeEntry,
     predefinedNotes,
   } = useTimer();
+  const { clients } = useClients();
 
   const [showPauseReasonModal, setShowPauseReasonModal] = useState(false);
   const [pauseReason, setPauseReason] = useState("");
+  const [showClientSwitcher, setShowClientSwitcher] = useState(false);
   const [notesModalData, setNotesModalData] = useState<{
     roundedStart: Date;
     roundedEnd: Date;
     actualMinutes: number;
     billableMinutes: number;
-    totalAmount: number;
     pauses: { pausedAt: string; resumedAt: string | null; reason: string | null }[];
   } | null>(null);
 
@@ -68,17 +71,22 @@ export default function TimerScreen() {
     resumeTimer();
   };
 
+  const handleSwitchClient = (newClient: typeof client) => {
+    if (newClient) {
+      selectClient(newClient);
+    }
+    setShowClientSwitcher(false);
+  };
+
   const handleStop = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const result = stopTimer();
     if (result && client) {
-      const totalAmount = calculateTotalAmount(result.billableMinutes, hourlyRate);
       setNotesModalData({
         roundedStart: result.roundedStart,
         roundedEnd: result.roundedEnd,
         actualMinutes: result.actualMinutes,
         billableMinutes: result.billableMinutes,
-        totalAmount,
         pauses: result.pauses,
       });
     } else {
@@ -86,20 +94,23 @@ export default function TimerScreen() {
     }
   };
 
-  const handleNotesSave = (notes: string) => {
-    if (!notesModalData || !client) return;
+  const handleNotesSave = (data: NotesSubmitData) => {
+    if (!notesModalData) return;
+    const finalClient = data.selectedClient;
+    const totalAmount = calculateTotalAmount(notesModalData.billableMinutes, finalClient.hourly_rate);
+
     addTimeEntry({
       id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-      client_id: client.id,
+      client_id: finalClient.id,
       service_id: null,
       start_time: notesModalData.roundedStart.toISOString(),
       end_time: notesModalData.roundedEnd.toISOString(),
       duration_minutes: notesModalData.actualMinutes,
       billable_minutes: notesModalData.billableMinutes,
-      total_amount: notesModalData.totalAmount,
-      notes,
-      travel_time_minutes: 0,
-      expenses: 0,
+      total_amount: totalAmount + data.expenses,
+      notes: data.notes,
+      travel_time_minutes: data.travelTimeMinutes,
+      expenses: data.expenses,
       pauses: notesModalData.pauses,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -145,10 +156,15 @@ export default function TimerScreen() {
       </View>
 
       {client != null ? (
-        <View style={styles.clientBadge}>
+        <TouchableOpacity
+          style={styles.clientBadge}
+          onPress={() => setShowClientSwitcher(true)}
+          activeOpacity={0.7}
+        >
           <Feather name="user" size={16} color={Colors.light.primary} />
           <Text style={styles.clientBadgeText}>{client.name}</Text>
-        </View>
+          <Feather name="chevron-down" size={14} color={Colors.light.primaryDark} />
+        </TouchableOpacity>
       ) : null}
 
       <View style={styles.timerSection}>
@@ -225,7 +241,43 @@ export default function TimerScreen() {
         </View>
       </Modal>
 
-      {notesModalData != null ? (
+      <Modal visible={showClientSwitcher} animationType="slide" presentationStyle="pageSheet">
+        <View style={[styles.container, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
+          <View style={styles.switchHeader}>
+            <TouchableOpacity onPress={() => setShowClientSwitcher(false)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+              <Feather name="arrow-left" size={24} color={Colors.light.text} />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Switch Client</Text>
+            <View style={{ width: 24 }} />
+          </View>
+          <View style={styles.switchList}>
+            {clients.map((c) => {
+              const isActive = c.id === client?.id;
+              return (
+                <TouchableOpacity
+                  key={c.id}
+                  style={[styles.switchItem, isActive && styles.switchItemActive]}
+                  onPress={() => handleSwitchClient(c)}
+                  activeOpacity={0.7}
+                >
+                  <View style={[styles.switchAvatar, isActive && styles.switchAvatarActive]}>
+                    <Text style={[styles.switchAvatarText, isActive && styles.switchAvatarTextActive]}>
+                      {c.name.charAt(0)}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.switchName, isActive && styles.switchNameActive]}>{c.name}</Text>
+                    <Text style={styles.switchRate}>${c.hourly_rate.toFixed(2)}/hr</Text>
+                  </View>
+                  {isActive ? <Feather name="check-circle" size={20} color={Colors.light.primary} /> : null}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+      </Modal>
+
+      {notesModalData != null && client != null ? (
         <NotesModal
           visible
           onClose={handleNotesClose}
@@ -235,8 +287,10 @@ export default function TimerScreen() {
           roundedEnd={notesModalData.roundedEnd}
           actualMinutes={notesModalData.actualMinutes}
           billableMinutes={notesModalData.billableMinutes}
-          totalAmount={notesModalData.totalAmount}
-          clientName={clientName}
+          hourlyRate={hourlyRate}
+          client={client}
+          clients={clients}
+          allowClientSwitch
         />
       ) : null}
     </View>
@@ -462,5 +516,66 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Inter_600SemiBold",
     color: "#fff",
+  },
+  switchHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.light.borderLight,
+  },
+  switchList: {
+    padding: 16,
+    gap: 8,
+  },
+  switchItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.light.surface,
+    borderRadius: 14,
+    padding: 14,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: Colors.light.borderLight,
+  },
+  switchItemActive: {
+    borderColor: Colors.light.primary,
+    backgroundColor: Colors.light.primaryLight,
+  },
+  switchAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.light.surfaceSecondary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  switchAvatarActive: {
+    backgroundColor: Colors.light.primary,
+  },
+  switchAvatarText: {
+    fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.light.textSecondary,
+  },
+  switchAvatarTextActive: {
+    color: "#fff",
+  },
+  switchName: {
+    fontSize: 16,
+    fontFamily: "Inter_500Medium",
+    color: Colors.light.text,
+  },
+  switchNameActive: {
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.light.primaryDark,
+  },
+  switchRate: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    color: Colors.light.textSecondary,
+    marginTop: 2,
   },
 });

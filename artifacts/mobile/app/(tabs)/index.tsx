@@ -6,7 +6,7 @@ import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import ClientSelector from "@/components/ClientSelector";
 import ManualTimeModal from "@/components/ManualTimeModal";
-import NotesModal from "@/components/NotesModal";
+import NotesModal, { type NotesSubmitData } from "@/components/NotesModal";
 import { useTimer } from "@/contexts/TimerContext";
 import { useClients } from "@/contexts/ClientsContext";
 import {
@@ -27,7 +27,6 @@ export default function HomeScreen() {
     roundedEnd: Date;
     actualMinutes: number;
     billableMinutes: number;
-    totalAmount: number;
   } | null>(null);
 
   useEffect(() => {
@@ -81,28 +80,28 @@ export default function HomeScreen() {
     const actualMs = roundedEnd.getTime() - roundedStart.getTime();
     const actualMinutes = Math.max(1, Math.round(actualMs / 60000));
     const billableMinutes = calculateBillableMinutes(actualMinutes);
-    const totalAmount = calculateTotalAmount(billableMinutes, client.hourly_rate);
 
     setShowManualModal(false);
-    setManualData({ roundedStart, roundedEnd, actualMinutes, billableMinutes, totalAmount });
+    setManualData({ roundedStart, roundedEnd, actualMinutes, billableMinutes });
   };
 
-  const handleManualNotesSave = (notes: string) => {
-    const client = timerState.selectedClient;
-    if (!client || !manualData) return;
+  const handleManualNotesSave = (data: NotesSubmitData) => {
+    if (!manualData) return;
+    const finalClient = data.selectedClient;
+    const totalAmount = calculateTotalAmount(manualData.billableMinutes, finalClient.hourly_rate);
 
     addTimeEntry({
       id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-      client_id: client.id,
+      client_id: finalClient.id,
       service_id: null,
       start_time: manualData.roundedStart.toISOString(),
       end_time: manualData.roundedEnd.toISOString(),
       duration_minutes: manualData.actualMinutes,
       billable_minutes: manualData.billableMinutes,
-      total_amount: manualData.totalAmount,
-      notes,
-      travel_time_minutes: 0,
-      expenses: 0,
+      total_amount: totalAmount + data.expenses,
+      notes: data.notes,
+      travel_time_minutes: data.travelTimeMinutes,
+      expenses: data.expenses,
       pauses: [],
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -200,8 +199,10 @@ export default function HomeScreen() {
           roundedEnd={manualData.roundedEnd}
           actualMinutes={manualData.actualMinutes}
           billableMinutes={manualData.billableMinutes}
-          totalAmount={manualData.totalAmount}
-          clientName={client.name}
+          hourlyRate={client.hourly_rate}
+          client={client}
+          clients={clients}
+          allowClientSwitch
         />
       ) : null}
     </View>
