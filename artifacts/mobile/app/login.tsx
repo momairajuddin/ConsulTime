@@ -8,7 +8,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Alert,
+  Modal,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,6 +23,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<{ visible: boolean; title: string; message: string }>({ visible: false, title: "", message: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string; confirm?: string }>({});
 
@@ -62,10 +63,11 @@ export default function LoginScreen() {
         await login(email.trim(), password);
       }
     } catch (error: any) {
-      Alert.alert(
-        isSignUp ? "Sign Up Failed" : "Login Failed",
-        error.message || "Something went wrong. Please try again."
-      );
+      setErrorMsg({
+        visible: true,
+        title: isSignUp ? "Sign Up Failed" : "Login Failed",
+        message: error.message || "Something went wrong. Please try again.",
+      });
     } finally {
       setLoading(false);
     }
@@ -181,6 +183,22 @@ export default function LoginScreen() {
           </TouchableOpacity>
         </View>
       </View>
+      <Modal visible={errorMsg.visible} animationType="fade" transparent>
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center", padding: 24 }}>
+          <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 24, width: "100%", maxWidth: 340, gap: 12, alignItems: "center" }}>
+            <Feather name="alert-circle" size={32} color="#dc2626" />
+            <Text style={{ fontSize: 18, fontFamily: "Inter_700Bold", color: colors.text, textAlign: "center" }}>{errorMsg.title}</Text>
+            <Text style={{ fontSize: 14, fontFamily: "Inter_400Regular", color: colors.textSecondary, textAlign: "center" }}>{errorMsg.message}</Text>
+            <TouchableOpacity
+              style={{ backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 12, width: "100%", alignItems: "center", marginTop: 4 }}
+              onPress={() => setErrorMsg({ visible: false, title: "", message: "" })}
+              activeOpacity={0.8}
+            >
+              <Text style={{ fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" }}>OK</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }

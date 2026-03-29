@@ -60,7 +60,7 @@ export default function HomeScreen() {
 
   const handleStartTimer = () => {
     if (!timerState.selectedClient) {
-      Alert.alert("Select Client", "Please select a client before starting the timer.");
+      setSaveFeedback({ visible: true, message: "Please select a client before starting the timer." });
       return;
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -70,7 +70,7 @@ export default function HomeScreen() {
 
   const handleSpecifyTime = () => {
     if (!timerState.selectedClient) {
-      Alert.alert("Select Client", "Please select a client before specifying time.");
+      setSaveFeedback({ visible: true, message: "Please select a client before specifying time." });
       return;
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -226,8 +226,8 @@ export default function HomeScreen() {
       <Modal visible={saveFeedback.visible} animationType="fade" transparent>
         <View style={s.paywallOverlay}>
           <View style={s.paywallBox}>
-            <Feather name="alert-circle" size={32} color="#dc2626" />
-            <Text style={s.paywallTitle}>Save Failed</Text>
+            <Feather name="alert-circle" size={32} color={colors.primary} />
+            <Text style={s.paywallTitle}>Notice</Text>
             <Text style={s.paywallMessage}>{saveFeedback.message}</Text>
             <TouchableOpacity
               style={[s.paywallButton, { backgroundColor: colors.primary }]}

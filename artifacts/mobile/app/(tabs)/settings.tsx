@@ -63,35 +63,37 @@ export default function SettingsScreen() {
   const [serviceRate, setServiceRate] = useState("");
 
   const [newNote, setNewNote] = useState("");
+  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+  const [alertModal, setAlertModal] = useState<{ visible: boolean; title: string; message: string; onConfirm?: () => void; confirmText?: string; destructive?: boolean }>({ visible: false, title: "", message: "" });
+
+  const showAlert = (title: string, message: string) => {
+    setAlertModal({ visible: true, title, message });
+  };
+  const showConfirm = (title: string, message: string, onConfirm: () => void, confirmText = "Confirm", destructive = false) => {
+    setAlertModal({ visible: true, title, message, onConfirm, confirmText, destructive });
+  };
 
   const s = useMemo(() => createStyles(colors), [colors]);
 
   const handleLocationToggle = async () => {
     if (hasPermission) {
-      Alert.alert("Location Active", "Location monitoring is already enabled.");
+      showAlert("Location Active", "Location monitoring is already enabled.");
     } else {
       const granted = await requestPermission();
       if (granted) {
-        Alert.alert("Enabled", "Location monitoring is now active.");
+        showAlert("Enabled", "Location monitoring is now active.");
       } else {
-        Alert.alert("Permission Denied", "Please enable location in your device settings.");
+        showAlert("Permission Denied", "Please enable location in your device settings.");
       }
     }
   };
 
   const handleClearData = () => {
-    Alert.alert("Clear All Data", "This will remove all clients and time entries. This cannot be undone.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Clear Data",
-        style: "destructive",
-        onPress: async () => {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-          await AsyncStorage.clear();
-          Alert.alert("Done", "All data has been cleared. Restart the app to see changes.");
-        },
-      },
-    ]);
+    showConfirm("Clear All Data", "This will remove all clients and time entries. This cannot be undone.", async () => {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      await AsyncStorage.clear();
+      showAlert("Done", "All data has been cleared. Restart the app to see changes.");
+    }, "Clear Data", true);
   };
 
   const handleShareApp = async () => {
@@ -175,17 +177,17 @@ export default function SettingsScreen() {
 
   const handleSaveClient = () => {
     if (!clientName.trim()) {
-      Alert.alert("Required", "Client name is required.");
+      showAlert("Required", "Client name is required.");
       return;
     }
     const lat = parseFloat(clientLat);
     const lng = parseFloat(clientLng);
     if (clientLat.trim() && (isNaN(lat) || lat < -90 || lat > 90)) {
-      Alert.alert("Invalid Latitude", "Latitude must be between -90 and 90.");
+      showAlert("Invalid Latitude", "Latitude must be between -90 and 90.");
       return;
     }
     if (clientLng.trim() && (isNaN(lng) || lng < -180 || lng > 180)) {
-      Alert.alert("Invalid Longitude", "Longitude must be between -180 and 180.");
+      showAlert("Invalid Longitude", "Longitude must be between -180 and 180.");
       return;
     }
 
@@ -230,7 +232,7 @@ export default function SettingsScreen() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") {
-        Alert.alert("Permission Denied", "Location permission is required.");
+        showAlert("Permission Denied", "Location permission is required.");
         return;
       }
       const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
@@ -238,7 +240,7 @@ export default function SettingsScreen() {
       setClientLng(loc.coords.longitude.toFixed(7));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch {
-      Alert.alert("Error", "Could not get your current location.");
+      showAlert("Error", "Could not get your current location.");
     } finally {
       setFetchingLocation(false);
     }
@@ -246,7 +248,7 @@ export default function SettingsScreen() {
 
   const handleAddService = () => {
     if (!serviceName.trim()) {
-      Alert.alert("Required", "Service name is required.");
+      showAlert("Required", "Service name is required.");
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -258,7 +260,7 @@ export default function SettingsScreen() {
 
   const handleAddNote = () => {
     if (!newNote.trim()) {
-      Alert.alert("Required", "Note text is required.");
+      showAlert("Required", "Note text is required.");
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -302,10 +304,7 @@ export default function SettingsScreen() {
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => {
-                      Alert.alert("Delete", `Remove ${item.name}?`, [
-                        { text: "Cancel", style: "cancel" },
-                        { text: "Delete", style: "destructive", onPress: () => deleteClient(item.id) },
-                      ]);
+                      showConfirm("Delete", `Remove ${item.name}?`, () => deleteClient(item.id), "Delete", true);
                     }}
                     style={s.actionBtn}
                   >
@@ -349,10 +348,7 @@ export default function SettingsScreen() {
                 </View>
                 <TouchableOpacity
                   onPress={() => {
-                    Alert.alert("Delete", `Remove ${item.name}?`, [
-                      { text: "Cancel", style: "cancel" },
-                      { text: "Delete", style: "destructive", onPress: () => deleteService(item.id) },
-                    ]);
+                    showConfirm("Delete", `Remove ${item.name}?`, () => deleteService(item.id), "Delete", true);
                   }}
                   style={s.actionBtn}
                 >
@@ -392,10 +388,7 @@ export default function SettingsScreen() {
                 <Text style={[s.manageCardTitle, { flex: 1 }]}>{item}</Text>
                 <TouchableOpacity
                   onPress={() => {
-                    Alert.alert("Delete", `Remove "${item}"?`, [
-                      { text: "Cancel", style: "cancel" },
-                      { text: "Delete", style: "destructive", onPress: () => deletePredefinedNote(item) },
-                    ]);
+                    showConfirm("Delete", `Remove "${item}"?`, () => deletePredefinedNote(item), "Delete", true);
                   }}
                   style={s.actionBtn}
                 >
@@ -675,12 +668,7 @@ export default function SettingsScreen() {
           icon="log-out"
           title="Sign Out"
           subtitle="Log out of your account"
-          onPress={() => {
-            Alert.alert("Sign Out", "Are you sure you want to sign out?", [
-              { text: "Cancel", style: "cancel" },
-              { text: "Sign Out", style: "destructive", onPress: () => logout() },
-            ]);
-          }}
+          onPress={() => setShowSignOutConfirm(true)}
           destructive
           colors={colors}
           s={s}
@@ -691,6 +679,66 @@ export default function SettingsScreen() {
         <Text style={s.appName}>Time Tracker</Text>
         <Text style={s.version}>Version 1.0.0</Text>
       </View>
+
+      <Modal visible={showSignOutConfirm} animationType="fade" transparent>
+        <View style={s.feedbackOverlay}>
+          <View style={s.monthPickerBox}>
+            <Text style={s.feedbackTitle}>Sign Out</Text>
+            <Text style={s.feedbackMessage}>Are you sure you want to sign out?</Text>
+            <View style={{ flexDirection: "row", gap: 12, marginTop: 8 }}>
+              <TouchableOpacity
+                style={[s.feedbackButton, { flex: 1, backgroundColor: colors.surfaceSecondary }]}
+                onPress={() => setShowSignOutConfirm(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={[s.feedbackButtonText, { color: colors.text }]}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[s.feedbackButton, { flex: 1, backgroundColor: "#fee2e2" }]}
+                onPress={() => { setShowSignOutConfirm(false); logout(); }}
+                activeOpacity={0.8}
+              >
+                <Text style={[s.feedbackButtonText, { color: "#dc2626" }]}>Sign Out</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={alertModal.visible} animationType="fade" transparent>
+        <View style={s.feedbackOverlay}>
+          <View style={s.monthPickerBox}>
+            <Text style={s.feedbackTitle}>{alertModal.title}</Text>
+            <Text style={s.feedbackMessage}>{alertModal.message}</Text>
+            {alertModal.onConfirm ? (
+              <View style={{ flexDirection: "row", gap: 12, marginTop: 8 }}>
+                <TouchableOpacity
+                  style={[s.feedbackButton, { flex: 1, backgroundColor: colors.surfaceSecondary }]}
+                  onPress={() => setAlertModal({ visible: false, title: "", message: "" })}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[s.feedbackButtonText, { color: colors.text }]}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[s.feedbackButton, { flex: 1, backgroundColor: alertModal.destructive ? "#fee2e2" : colors.primary }]}
+                  onPress={() => { setAlertModal({ visible: false, title: "", message: "" }); alertModal.onConfirm?.(); }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[s.feedbackButtonText, { color: alertModal.destructive ? "#dc2626" : "#fff" }]}>{alertModal.confirmText || "Confirm"}</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={[s.feedbackButton, { backgroundColor: colors.primary, marginTop: 8 }]}
+                onPress={() => setAlertModal({ visible: false, title: "", message: "" })}
+                activeOpacity={0.8}
+              >
+                <Text style={[s.feedbackButtonText, { color: "#fff" }]}>OK</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      </Modal>
 
       <Modal visible={showSubscriptionModal} animationType="fade" transparent>
         <View style={s.feedbackOverlay}>

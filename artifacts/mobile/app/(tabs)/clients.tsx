@@ -32,6 +32,7 @@ export default function ClientsScreen() {
   const [rate, setRate] = useState("");
   const [travelRate, setTravelRate] = useState("");
   const [fetchingLocation, setFetchingLocation] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ visible: boolean; client: Client } | null>(null);
 
   const openAddModal = () => {
     setEditingClient(null);
@@ -123,17 +124,7 @@ export default function ClientsScreen() {
   };
 
   const handleDelete = (client: Client) => {
-    Alert.alert("Delete Client", `Remove ${client.name}?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          deleteClient(client.id);
-        },
-      },
-    ]);
+    setDeleteConfirm({ visible: true, client });
   };
 
   const webTopPadding = Platform.OS === "web" ? 67 : 0;
@@ -283,6 +274,37 @@ export default function ClientsScreen() {
               </Text>
             </TouchableOpacity>
           </ScrollView>
+        </View>
+      </Modal>
+
+      <Modal visible={deleteConfirm?.visible === true} animationType="fade" transparent>
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center", padding: 24 }}>
+          <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 24, width: "100%", maxWidth: 340, gap: 12 }}>
+            <Text style={{ fontSize: 18, fontFamily: "Inter_700Bold", color: colors.text, textAlign: "center" }}>Delete Client</Text>
+            <Text style={{ fontSize: 14, fontFamily: "Inter_400Regular", color: colors.textSecondary, textAlign: "center" }}>Remove {deleteConfirm?.client?.name}?</Text>
+            <View style={{ flexDirection: "row", gap: 12, marginTop: 4 }}>
+              <TouchableOpacity
+                style={{ flex: 1, backgroundColor: colors.surfaceSecondary, borderRadius: 12, paddingVertical: 12, alignItems: "center" }}
+                onPress={() => setDeleteConfirm(null)}
+                activeOpacity={0.8}
+              >
+                <Text style={{ fontSize: 15, fontFamily: "Inter_600SemiBold", color: colors.text }}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{ flex: 1, backgroundColor: "#fee2e2", borderRadius: 12, paddingVertical: 12, alignItems: "center" }}
+                onPress={() => {
+                  if (deleteConfirm?.client) {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                    deleteClient(deleteConfirm.client.id);
+                  }
+                  setDeleteConfirm(null);
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={{ fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#dc2626" }}>Delete</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
       </Modal>
     </View>

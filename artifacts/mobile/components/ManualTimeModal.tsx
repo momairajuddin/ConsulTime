@@ -43,6 +43,7 @@ export default function ManualTimeModal({ visible, onClose, onSubmit }: ManualTi
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const now = new Date();
+  const [validationError, setValidationError] = useState("");
 
   const [selectedDate, setSelectedDate] = useState(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
   const [calendarMonth, setCalendarMonth] = useState(now.getMonth());
@@ -106,11 +107,11 @@ export default function ManualTimeModal({ visible, onClose, onSubmit }: ManualTi
     const eM = parseInt(endMinute, 10);
 
     if (isNaN(sH) || isNaN(sM) || isNaN(eH) || isNaN(eM)) {
-      Alert.alert("Invalid Time", "Please enter valid hours and minutes.");
+      setValidationError("Please enter valid hours and minutes.");
       return;
     }
     if (sH < 0 || sH > 23 || eH < 0 || eH > 23 || sM < 0 || sM > 59 || eM < 0 || eM > 59) {
-      Alert.alert("Invalid Time", "Hours must be 0-23 and minutes must be 0-59.");
+      setValidationError("Hours must be 0-23 and minutes must be 0-59.");
       return;
     }
 
@@ -120,9 +121,10 @@ export default function ManualTimeModal({ visible, onClose, onSubmit }: ManualTi
     end.setHours(eH, eM, 0, 0);
 
     if (end <= start) {
-      Alert.alert("Invalid Range", "End time must be after start time.");
+      setValidationError("End time must be after start time.");
       return;
     }
+    setValidationError("");
 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     onSubmit(start, end);
@@ -267,6 +269,10 @@ export default function ManualTimeModal({ visible, onClose, onSubmit }: ManualTi
               </View>
             </View>
           </View>
+
+          {validationError ? (
+            <Text style={{ fontSize: 13, fontFamily: "Inter_500Medium", color: "#dc2626", textAlign: "center", marginBottom: 8 }}>{validationError}</Text>
+          ) : null}
 
           <TouchableOpacity style={s.submitButton} onPress={handleSubmit} activeOpacity={0.8} testID="submit-time">
             <Feather name="check" size={20} color="#fff" />

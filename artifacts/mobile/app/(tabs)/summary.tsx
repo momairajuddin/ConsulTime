@@ -38,6 +38,8 @@ export default function SummaryScreen() {
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [showMonthPicker, setShowMonthPicker] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [alertMsg, setAlertMsg] = useState<{ visible: boolean; title: string; message: string }>({ visible: false, title: "", message: "" });
+  const [deleteConfirm, setDeleteConfirm] = useState<{ visible: boolean; entryId: string; name: string } | null>(null);
 
   const getClientName = (clientId: string) => {
     return clients.find((c) => c.id === clientId)?.name ?? "Unknown";
@@ -79,7 +81,7 @@ export default function SummaryScreen() {
 
   const handleExport = async () => {
     if (filteredEntries.length === 0) {
-      Alert.alert("No Data", "There are no entries to export for the selected period.");
+      setAlertMsg({ visible: true, title: "No Data", message: "There are no entries to export for the selected period." });
       return;
     }
     setExporting(true);
@@ -89,23 +91,21 @@ export default function SummaryScreen() {
     const success = await saveAndShareReport({ entries: timeEntries, clients, month, year });
     setExporting(false);
     if (!success) {
-      Alert.alert("Export Failed", "Could not generate the report. Make sure there are entries for the selected month.");
+      setAlertMsg({ visible: true, title: "Export Failed", message: "Could not generate the report. Make sure there are entries for the selected month." });
     }
   };
 
   const handleDeleteEntry = (entry: { id: string; client_id: string }) => {
     const name = getClientName(entry.client_id);
-    Alert.alert("Delete Entry", `Remove this entry for ${name}?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          deleteTimeEntry(entry.id);
-        },
-      },
-    ]);
+    setDeleteConfirm({ visible: true, entryId: entry.id, name });
+  };
+
+  const confirmDeleteEntry = () => {
+    if (deleteConfirm) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      deleteTimeEntry(deleteConfirm.entryId);
+      setDeleteConfirm(null);
+    }
   };
 
   const prevMonth = () => {
@@ -284,6 +284,47 @@ export default function SummaryScreen() {
           <Feather name="download" size={20} color="#fff" />
         </TouchableOpacity>
       ) : null}
+
+      <Modal visible={alertMsg.visible} animationType="fade" transparent>
+        <View style={s.pickerOverlay}>
+          <View style={s.pickerCard}>
+            <Text style={s.pickerTitle}>{alertMsg.title}</Text>
+            <Text style={{ fontSize: 14, fontFamily: "Inter_400Regular", color: colors.textSecondary, textAlign: "center", marginBottom: 16 }}>{alertMsg.message}</Text>
+            <TouchableOpacity
+              style={{ backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 12, alignItems: "center" }}
+              onPress={() => setAlertMsg({ visible: false, title: "", message: "" })}
+              activeOpacity={0.8}
+            >
+              <Text style={{ fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" }}>OK</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={deleteConfirm?.visible === true} animationType="fade" transparent>
+        <View style={s.pickerOverlay}>
+          <View style={s.pickerCard}>
+            <Text style={s.pickerTitle}>Delete Entry</Text>
+            <Text style={{ fontSize: 14, fontFamily: "Inter_400Regular", color: colors.textSecondary, textAlign: "center", marginBottom: 16 }}>Remove this entry for {deleteConfirm?.name}?</Text>
+            <View style={{ flexDirection: "row", gap: 12 }}>
+              <TouchableOpacity
+                style={{ flex: 1, backgroundColor: colors.surfaceSecondary, borderRadius: 12, paddingVertical: 12, alignItems: "center" }}
+                onPress={() => setDeleteConfirm(null)}
+                activeOpacity={0.8}
+              >
+                <Text style={{ fontSize: 15, fontFamily: "Inter_600SemiBold", color: colors.text }}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{ flex: 1, backgroundColor: "#fee2e2", borderRadius: 12, paddingVertical: 12, alignItems: "center" }}
+                onPress={confirmDeleteEntry}
+                activeOpacity={0.8}
+              >
+                <Text style={{ fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#dc2626" }}>Delete</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <Modal visible={showMonthPicker} animationType="fade" transparent>
         <TouchableOpacity
