@@ -276,7 +276,7 @@ export default function SummaryScreen() {
 
       {filteredEntries.length > 0 ? (
         <TouchableOpacity
-          style={[s.exportFab, { bottom: insets.bottom + (Platform.OS === "web" ? 34 : 80) }]}
+          style={[s.exportFab, { bottom: Platform.OS === "web" ? 100 : insets.bottom + 90 }]}
           onPress={handleExport}
           activeOpacity={0.8}
           disabled={exporting}
