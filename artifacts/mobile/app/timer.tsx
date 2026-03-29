@@ -303,7 +303,7 @@ export default function TimerScreen() {
               <TouchableOpacity style={s.pauseSkipBtn} onPress={() => { setShowPauseReasonModal(false); setPauseReason(""); }} activeOpacity={0.8}>
                 <Text style={s.pauseSkipText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[s.pauseConfirmBtn, !pauseReason.trim() && { opacity: 0.5 }]} onPress={confirmPause} activeOpacity={0.8} disabled={!pauseReason.trim()}>
+              <TouchableOpacity style={[s.pauseConfirmBtn, !pauseReason.trim() && { opacity: 0.5 }]} onPress={confirmPause} activeOpacity={0.8} disabled={!pauseReason.trim()} accessibilityState={{ disabled: !pauseReason.trim() }}>
                 <Text style={s.pauseConfirmText}>Pause</Text>
               </TouchableOpacity>
             </View>
