@@ -45,6 +45,7 @@ export default function SettingsScreen() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [sending, setSending] = useState(false);
   const [reportFeedback, setReportFeedback] = useState<{ visible: boolean; success: boolean; message: string }>({ visible: false, success: false, message: "" });
+  const [showMonthPicker, setShowMonthPicker] = useState(false);
 
   const [clientName, setClientName] = useState("");
   const [clientAddress, setClientAddress] = useState("");
@@ -102,11 +103,28 @@ export default function SettingsScreen() {
     Linking.openURL("mailto:developer@example.com?subject=Time%20Tracker%20Feedback");
   };
 
-  const handleSendMonthlyReport = async () => {
+  const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+  const getMonthOptions = () => {
     const now = new Date();
-    const month = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
-    const year = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
-    const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const options: { month: number; year: number; label: string }[] = [];
+    for (let i = 0; i < 12; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      options.push({
+        month: d.getMonth(),
+        year: d.getFullYear(),
+        label: `${monthNames[d.getMonth()]} ${d.getFullYear()}`,
+      });
+    }
+    return options;
+  };
+
+  const handleSendMonthlyReport = () => {
+    setShowMonthPicker(true);
+  };
+
+  const handleSelectMonth = async (month: number, year: number) => {
+    setShowMonthPicker(false);
 
     if (timeEntries.length === 0) {
       setReportFeedback({ visible: true, success: false, message: "There are no time entries to export." });
@@ -621,6 +639,35 @@ export default function SettingsScreen() {
         <Text style={s.version}>Version 1.0.0</Text>
       </View>
 
+      <Modal visible={showMonthPicker} animationType="fade" transparent>
+        <View style={s.feedbackOverlay}>
+          <View style={s.monthPickerBox}>
+            <Text style={s.feedbackTitle}>Select Month</Text>
+            <ScrollView style={s.monthList} contentContainerStyle={s.monthListContent}>
+              {getMonthOptions().map((opt) => (
+                <TouchableOpacity
+                  key={`${opt.month}-${opt.year}`}
+                  style={s.monthOption}
+                  onPress={() => handleSelectMonth(opt.month, opt.year)}
+                  activeOpacity={0.7}
+                >
+                  <Feather name="calendar" size={16} color={colors.primary} />
+                  <Text style={s.monthOptionText}>{opt.label}</Text>
+                  <Feather name="chevron-right" size={16} color={colors.textTertiary} />
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+            <TouchableOpacity
+              style={[s.feedbackButton, { backgroundColor: colors.surfaceSecondary, marginTop: 12 }]}
+              onPress={() => setShowMonthPicker(false)}
+              activeOpacity={0.8}
+            >
+              <Text style={[s.feedbackButtonText, { color: colors.text }]}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       <Modal visible={reportFeedback.visible} animationType="fade" transparent>
         <View style={s.feedbackOverlay}>
           <View style={s.feedbackBox}>
@@ -982,6 +1029,36 @@ const createStyles = (colors: any) =>
       fontSize: 17,
       fontFamily: "Inter_600SemiBold",
       color: "#fff",
+    },
+    monthPickerBox: {
+      backgroundColor: colors.surface,
+      borderRadius: 20,
+      padding: 24,
+      width: "100%",
+      maxWidth: 340,
+      borderWidth: 1,
+      borderColor: colors.borderLight,
+    },
+    monthList: {
+      maxHeight: 360,
+    },
+    monthListContent: {
+      gap: 4,
+    },
+    monthOption: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+      borderRadius: 12,
+      backgroundColor: colors.surfaceSecondary,
+    },
+    monthOptionText: {
+      flex: 1,
+      fontSize: 16,
+      fontFamily: "Inter_500Medium",
+      color: colors.text,
     },
     feedbackOverlay: {
       flex: 1,
