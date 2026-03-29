@@ -105,6 +105,10 @@ Every package extends `tsconfig.base.json` which sets `composite: true`. The roo
 
 Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
 
+**Routes:**
+- `GET /api/healthz` — Health check
+- `POST /api/send-email` — Send email via SMTP with optional base64 attachment. Body: `{ to, subject, text, html?, attachment?: { filename, content (base64), contentType? } }`. Uses nodemailer with SMTP_HOST/PORT/USER/PASS/FROM env vars.
+
 ### `lib/db` (`@workspace/db`)
 
 Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
