@@ -406,7 +406,7 @@ export default function TimerScreen() {
       <Modal visible={timerLimitEvent?.type === "limit_reached"} animationType="fade" transparent>
         <View style={s.modalOverlay}>
           <View style={[s.pauseModal, { gap: 12, maxWidth: 360 }]}>
-            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.warningLight ?? "#FEF3C7", justifyContent: "center", alignItems: "center", alignSelf: "center" }}>
+            <View style={{ width: 64, height: 64, borderRadius: 6, backgroundColor: colors.warningLight ?? "#FEF3C7", justifyContent: "center", alignItems: "center", alignSelf: "center" }}>
               <Feather name="clock" size={32} color={colors.warning} />
             </View>
             <Text style={[s.pauseModalTitle, { textAlign: "center" }]}>Timer Limit Reached</Text>
@@ -440,7 +440,7 @@ export default function TimerScreen() {
       <Modal visible={timerLimitEvent?.type === "midnight_stop"} animationType="fade" transparent>
         <View style={s.modalOverlay}>
           <View style={[s.pauseModal, { gap: 12, maxWidth: 360 }]}>
-            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: "#312E81", justifyContent: "center", alignItems: "center", alignSelf: "center" }}>
+            <View style={{ width: 64, height: 64, borderRadius: 6, backgroundColor: "#312E81", justifyContent: "center", alignItems: "center", alignSelf: "center" }}>
               <Feather name="moon" size={32} color="#818CF8" />
             </View>
             <Text style={[s.pauseModalTitle, { textAlign: "center" }]}>Midnight Reached</Text>
@@ -461,7 +461,7 @@ export default function TimerScreen() {
       <Modal visible={geofenceTriggered === "running"} animationType="fade" transparent>
         <View style={s.modalOverlay}>
           <View style={[s.pauseModal, { gap: 12, maxWidth: 360 }]}>
-            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: "#FEE2E2", justifyContent: "center", alignItems: "center", alignSelf: "center" }}>
+            <View style={{ width: 64, height: 64, borderRadius: 6, backgroundColor: "#FEE2E2", justifyContent: "center", alignItems: "center", alignSelf: "center" }}>
               <Feather name="map-pin" size={32} color={colors.error} />
             </View>
             <Text style={[s.pauseModalTitle, { textAlign: "center" }]}>Too Far From Client</Text>
@@ -489,7 +489,7 @@ export default function TimerScreen() {
       <Modal visible={showPaywall} animationType="fade" transparent>
         <View style={s.modalOverlay}>
           <View style={[s.pauseModal, { gap: 12, maxWidth: 360 }]}>
-            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primaryLight, justifyContent: "center", alignItems: "center", alignSelf: "center" }}>
+            <View style={{ width: 64, height: 64, borderRadius: 6, backgroundColor: colors.primaryLight, justifyContent: "center", alignItems: "center", alignSelf: "center" }}>
               <Feather name="lock" size={32} color={colors.primary} />
             </View>
             <Text style={[s.pauseModalTitle, { textAlign: "center" }]}>Entry Limit Reached</Text>
@@ -565,7 +565,7 @@ const createStyles = (colors: any) =>
       alignItems: "center",
       alignSelf: "center",
       backgroundColor: colors.primaryLight,
-      borderRadius: 20,
+      borderRadius: 4,
       paddingHorizontal: 16,
       paddingVertical: 8,
       gap: 8,
@@ -584,7 +584,7 @@ const createStyles = (colors: any) =>
     timerRing: {
       width: 260,
       height: 260,
-      borderRadius: 130,
+      borderRadius: 6,
       borderWidth: 4,
       alignItems: "center",
       justifyContent: "center",
@@ -635,7 +635,7 @@ const createStyles = (colors: any) =>
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.warningLight,
-      borderRadius: 16,
+      borderRadius: 4,
       paddingVertical: 18,
       gap: 10,
       borderWidth: 1,
@@ -651,7 +651,7 @@ const createStyles = (colors: any) =>
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.success,
-      borderRadius: 16,
+      borderRadius: 4,
       paddingVertical: 18,
       gap: 10,
       shadowColor: colors.success,
@@ -670,7 +670,7 @@ const createStyles = (colors: any) =>
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.primary,
-      borderRadius: 16,
+      borderRadius: 4,
       paddingVertical: 18,
       gap: 10,
       shadowColor: colors.primary,
@@ -689,7 +689,7 @@ const createStyles = (colors: any) =>
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.errorLight,
-      borderRadius: 16,
+      borderRadius: 4,
       paddingVertical: 16,
       gap: 10,
     },
@@ -706,7 +706,7 @@ const createStyles = (colors: any) =>
     },
     pauseModal: {
       backgroundColor: colors.surface,
-      borderRadius: 20,
+      borderRadius: 6,
       padding: 24,
       gap: 14,
     },
@@ -723,7 +723,7 @@ const createStyles = (colors: any) =>
     },
     pauseInput: {
       backgroundColor: colors.surfaceSecondary,
-      borderRadius: 12,
+      borderRadius: 4,
       paddingHorizontal: 16,
       paddingVertical: 14,
       fontSize: 16,
@@ -741,7 +741,7 @@ const createStyles = (colors: any) =>
       flex: 1,
       alignItems: "center",
       paddingVertical: 14,
-      borderRadius: 12,
+      borderRadius: 4,
       backgroundColor: colors.surfaceSecondary,
       borderWidth: 1,
       borderColor: colors.border,
@@ -755,7 +755,7 @@ const createStyles = (colors: any) =>
       flex: 1,
       alignItems: "center",
       paddingVertical: 14,
-      borderRadius: 12,
+      borderRadius: 4,
       backgroundColor: colors.warning,
     },
     pauseConfirmText: {
@@ -780,7 +780,7 @@ const createStyles = (colors: any) =>
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: colors.surface,
-      borderRadius: 14,
+      borderRadius: 4,
       padding: 14,
       gap: 12,
       borderWidth: 1,
@@ -793,7 +793,7 @@ const createStyles = (colors: any) =>
     switchAvatar: {
       width: 40,
       height: 40,
-      borderRadius: 20,
+      borderRadius: 4,
       backgroundColor: colors.surfaceSecondary,
       alignItems: "center",
       justifyContent: "center",

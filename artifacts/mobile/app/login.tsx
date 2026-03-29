@@ -185,12 +185,12 @@ export default function LoginScreen() {
       </View>
       <Modal visible={errorMsg.visible} animationType="fade" transparent>
         <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center", padding: 24 }}>
-          <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 24, width: "100%", maxWidth: 340, gap: 12, alignItems: "center" }}>
+          <View style={{ backgroundColor: colors.surface, borderRadius: 6, padding: 24, width: "100%", maxWidth: 340, gap: 12, alignItems: "center" }}>
             <Feather name="alert-circle" size={32} color="#dc2626" />
             <Text style={{ fontSize: 18, fontFamily: "Inter_700Bold", color: colors.text, textAlign: "center" }}>{errorMsg.title}</Text>
             <Text style={{ fontSize: 14, fontFamily: "Inter_400Regular", color: colors.textSecondary, textAlign: "center" }}>{errorMsg.message}</Text>
             <TouchableOpacity
-              style={{ backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 12, width: "100%", alignItems: "center", marginTop: 4 }}
+              style={{ backgroundColor: colors.primary, borderRadius: 4, paddingVertical: 12, width: "100%", alignItems: "center", marginTop: 4 }}
               onPress={() => setErrorMsg({ visible: false, title: "", message: "" })}
               activeOpacity={0.8}
             >
@@ -221,7 +221,7 @@ function createStyles(colors: ThemeColors) {
     iconCircle: {
       width: 80,
       height: 80,
-      borderRadius: 40,
+      borderRadius: 6,
       backgroundColor: colors.primary,
       alignItems: "center",
       justifyContent: "center",
@@ -245,7 +245,7 @@ function createStyles(colors: ThemeColors) {
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: colors.surface,
-      borderRadius: 14,
+      borderRadius: 4,
       borderWidth: 1,
       borderColor: colors.border,
       marginBottom: 6,
@@ -274,7 +274,7 @@ function createStyles(colors: ThemeColors) {
     },
     submitBtn: {
       backgroundColor: colors.primary,
-      borderRadius: 14,
+      borderRadius: 4,
       height: 52,
       alignItems: "center",
       justifyContent: "center",

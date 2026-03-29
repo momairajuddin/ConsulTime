@@ -138,18 +138,18 @@ export default function ClientSelector({ clients, selectedClient, onSelect }: Cl
 
 const createStyles = (colors: any) =>
   StyleSheet.create({
-    selector: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 16, borderWidth: 1, borderColor: colors.border, shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 4, elevation: 1 },
+    selector: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: colors.surface, borderRadius: 4, paddingHorizontal: 16, paddingVertical: 16, borderWidth: 1, borderColor: colors.border, shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 4, elevation: 1 },
     selectorContent: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
     selectorText: { fontSize: 16, fontFamily: "Inter_500Medium", color: colors.text, flex: 1 },
     selectorPlaceholder: { color: colors.textTertiary },
     modalContainer: { flex: 1, backgroundColor: colors.background },
     modalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.borderLight },
     modalTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: colors.text },
-    searchContainer: { flexDirection: "row", alignItems: "center", backgroundColor: colors.surfaceSecondary, marginHorizontal: 20, marginVertical: 12, borderRadius: 12, paddingHorizontal: 12, gap: 8 },
+    searchContainer: { flexDirection: "row", alignItems: "center", backgroundColor: colors.surfaceSecondary, marginHorizontal: 20, marginVertical: 12, borderRadius: 4, paddingHorizontal: 12, gap: 8 },
     searchInput: { flex: 1, fontSize: 16, fontFamily: "Inter_400Regular", color: colors.text, paddingVertical: 12 },
     clientRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingVertical: 14, gap: 14, borderBottomWidth: 1, borderBottomColor: colors.borderLight },
     clientRowSelected: { backgroundColor: colors.primaryLight },
-    clientAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryLight, alignItems: "center", justifyContent: "center" },
+    clientAvatar: { width: 44, height: 44, borderRadius: 4, backgroundColor: colors.primaryLight, alignItems: "center", justifyContent: "center" },
     clientAvatarText: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: colors.primary },
     clientInfo: { flex: 1 },
     clientName: { fontSize: 16, fontFamily: "Inter_500Medium", color: colors.text },

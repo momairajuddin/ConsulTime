@@ -574,7 +574,7 @@ export default function SettingsScreen() {
             <Feather name="chevron-right" size={18} color={colors.textTertiary} />
           </View>
           {subscription?.tier === "free" && (
-            <View style={{ backgroundColor: colors.primaryLight, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12, alignSelf: "flex-start", marginLeft: 42 }}>
+            <View style={{ backgroundColor: colors.primaryLight, borderRadius: 3, paddingVertical: 6, paddingHorizontal: 12, alignSelf: "flex-start", marginLeft: 42 }}>
               <Text style={{ fontSize: 12, fontFamily: "Inter_600SemiBold", color: colors.primary }}>Upgrade for unlimited entries</Text>
             </View>
           )}
@@ -1106,7 +1106,7 @@ const createStyles = (colors: any) =>
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: colors.surface,
-      borderRadius: 16,
+      borderRadius: 4,
       padding: 14,
       gap: 14,
       borderWidth: 1,
@@ -1120,7 +1120,7 @@ const createStyles = (colors: any) =>
     iconContainer: {
       width: 40,
       height: 40,
-      borderRadius: 12,
+      borderRadius: 4,
       backgroundColor: colors.primaryLight,
       alignItems: "center",
       justifyContent: "center",
@@ -1153,7 +1153,7 @@ const createStyles = (colors: any) =>
     },
     aboutCard: {
       backgroundColor: colors.surface,
-      borderRadius: 16,
+      borderRadius: 4,
       padding: 24,
       alignItems: "center",
       gap: 4,
@@ -1194,7 +1194,7 @@ const createStyles = (colors: any) =>
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: colors.surface,
-      borderRadius: 16,
+      borderRadius: 4,
       padding: 14,
       gap: 12,
       borderWidth: 1,
@@ -1208,7 +1208,7 @@ const createStyles = (colors: any) =>
     manageCardAvatar: {
       width: 40,
       height: 40,
-      borderRadius: 20,
+      borderRadius: 4,
       backgroundColor: colors.primaryLight,
       alignItems: "center",
       justifyContent: "center",
@@ -1235,7 +1235,7 @@ const createStyles = (colors: any) =>
     },
     actionBtn: {
       padding: 8,
-      borderRadius: 10,
+      borderRadius: 4,
       backgroundColor: colors.surfaceSecondary,
     },
     subEmpty: {
@@ -1266,7 +1266,7 @@ const createStyles = (colors: any) =>
     },
     formInput: {
       backgroundColor: colors.surface,
-      borderRadius: 14,
+      borderRadius: 4,
       borderWidth: 1,
       borderColor: colors.border,
       paddingHorizontal: 16,
@@ -1285,7 +1285,7 @@ const createStyles = (colors: any) =>
       justifyContent: "center",
       gap: 6,
       paddingVertical: 10,
-      borderRadius: 10,
+      borderRadius: 4,
       backgroundColor: colors.primaryLight,
       marginTop: 4,
     },
@@ -1296,7 +1296,7 @@ const createStyles = (colors: any) =>
     },
     submitBtn: {
       backgroundColor: colors.primary,
-      borderRadius: 16,
+      borderRadius: 4,
       paddingVertical: 18,
       alignItems: "center",
       marginTop: 8,
@@ -1313,7 +1313,7 @@ const createStyles = (colors: any) =>
     },
     monthPickerBox: {
       backgroundColor: colors.surface,
-      borderRadius: 20,
+      borderRadius: 6,
       padding: 24,
       width: "100%",
       maxWidth: 340,
@@ -1332,7 +1332,7 @@ const createStyles = (colors: any) =>
       gap: 12,
       paddingVertical: 14,
       paddingHorizontal: 16,
-      borderRadius: 12,
+      borderRadius: 4,
       backgroundColor: colors.surfaceSecondary,
     },
     monthOptionText: {
@@ -1344,7 +1344,7 @@ const createStyles = (colors: any) =>
     planCard: {
       borderWidth: 1,
       borderColor: colors.borderLight,
-      borderRadius: 14,
+      borderRadius: 4,
       padding: 14,
       marginBottom: 8,
       gap: 4,
@@ -1368,7 +1368,7 @@ const createStyles = (colors: any) =>
     },
     planBadge: {
       alignSelf: "flex-start",
-      borderRadius: 6,
+      borderRadius: 3,
       paddingVertical: 3,
       paddingHorizontal: 8,
       marginTop: 4,
@@ -1379,7 +1379,7 @@ const createStyles = (colors: any) =>
       gap: 12,
       paddingVertical: 16,
       paddingHorizontal: 16,
-      borderRadius: 12,
+      borderRadius: 4,
       backgroundColor: colors.surfaceSecondary,
     },
     feedbackOverlay: {
@@ -1391,7 +1391,7 @@ const createStyles = (colors: any) =>
     },
     feedbackBox: {
       backgroundColor: colors.surface,
-      borderRadius: 20,
+      borderRadius: 6,
       padding: 24,
       width: "100%",
       maxWidth: 340,
@@ -1414,7 +1414,7 @@ const createStyles = (colors: any) =>
       marginBottom: 20,
     },
     feedbackButton: {
-      borderRadius: 12,
+      borderRadius: 4,
       paddingVertical: 14,
       alignItems: "center",
     },

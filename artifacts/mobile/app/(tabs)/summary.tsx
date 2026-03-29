@@ -291,7 +291,7 @@ export default function SummaryScreen() {
             <Text style={s.pickerTitle}>{alertMsg.title}</Text>
             <Text style={{ fontSize: 14, fontFamily: "Inter_400Regular", color: colors.textSecondary, textAlign: "center", marginBottom: 16 }}>{alertMsg.message}</Text>
             <TouchableOpacity
-              style={{ backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 12, alignItems: "center" }}
+              style={{ backgroundColor: colors.primary, borderRadius: 4, paddingVertical: 12, alignItems: "center" }}
               onPress={() => setAlertMsg({ visible: false, title: "", message: "" })}
               activeOpacity={0.8}
             >
@@ -308,14 +308,14 @@ export default function SummaryScreen() {
             <Text style={{ fontSize: 14, fontFamily: "Inter_400Regular", color: colors.textSecondary, textAlign: "center", marginBottom: 16 }}>Remove this entry for {deleteConfirm?.name}?</Text>
             <View style={{ flexDirection: "row", gap: 12 }}>
               <TouchableOpacity
-                style={{ flex: 1, backgroundColor: colors.surfaceSecondary, borderRadius: 12, paddingVertical: 12, alignItems: "center" }}
+                style={{ flex: 1, backgroundColor: colors.surfaceSecondary, borderRadius: 4, paddingVertical: 12, alignItems: "center" }}
                 onPress={() => setDeleteConfirm(null)}
                 activeOpacity={0.8}
               >
                 <Text style={{ fontSize: 15, fontFamily: "Inter_600SemiBold", color: colors.text }}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={{ flex: 1, backgroundColor: "#fee2e2", borderRadius: 12, paddingVertical: 12, alignItems: "center" }}
+                style={{ flex: 1, backgroundColor: "#fee2e2", borderRadius: 4, paddingVertical: 12, alignItems: "center" }}
                 onPress={confirmDeleteEntry}
                 activeOpacity={0.8}
               >
@@ -384,7 +384,7 @@ const createStyles = (colors: any) =>
     filterChip: {
       paddingHorizontal: 18,
       paddingVertical: 10,
-      borderRadius: 24,
+      borderRadius: 4,
       backgroundColor: colors.surfaceSecondary,
       borderWidth: 1,
       borderColor: colors.border,
@@ -410,7 +410,7 @@ const createStyles = (colors: any) =>
     },
     monthNavBtn: {
       padding: 8,
-      borderRadius: 10,
+      borderRadius: 4,
       backgroundColor: colors.surfaceSecondary,
     },
     monthNavText: {
@@ -427,7 +427,7 @@ const createStyles = (colors: any) =>
     statCard: {
       flex: 1,
       backgroundColor: colors.surface,
-      borderRadius: 16,
+      borderRadius: 4,
       padding: 14,
       alignItems: "center",
       gap: 6,
@@ -460,7 +460,7 @@ const createStyles = (colors: any) =>
       paddingHorizontal: 14,
       paddingVertical: 8,
       backgroundColor: colors.primaryLight,
-      borderRadius: 10,
+      borderRadius: 4,
     },
     expensesBannerText: {
       fontSize: 13,
@@ -478,7 +478,7 @@ const createStyles = (colors: any) =>
     },
     entryCard: {
       backgroundColor: colors.surface,
-      borderRadius: 16,
+      borderRadius: 4,
       padding: 16,
       gap: 10,
       borderWidth: 1,
@@ -503,7 +503,7 @@ const createStyles = (colors: any) =>
     entryAvatar: {
       width: 36,
       height: 36,
-      borderRadius: 18,
+      borderRadius: 4,
       backgroundColor: colors.primaryLight,
       alignItems: "center",
       justifyContent: "center",
@@ -551,7 +551,7 @@ const createStyles = (colors: any) =>
       alignItems: "center",
       gap: 4,
       backgroundColor: colors.primaryLight,
-      borderRadius: 8,
+      borderRadius: 3,
       paddingHorizontal: 8,
       paddingVertical: 4,
     },
@@ -605,7 +605,7 @@ const createStyles = (colors: any) =>
       right: 20,
       width: 52,
       height: 52,
-      borderRadius: 26,
+      borderRadius: 6,
       backgroundColor: colors.primary,
       alignItems: "center",
       justifyContent: "center",
@@ -623,7 +623,7 @@ const createStyles = (colors: any) =>
     },
     pickerCard: {
       backgroundColor: colors.surface,
-      borderRadius: 20,
+      borderRadius: 6,
       padding: 24,
       gap: 16,
     },
@@ -646,7 +646,7 @@ const createStyles = (colors: any) =>
       width: "30%" as any,
       alignItems: "center",
       paddingVertical: 12,
-      borderRadius: 12,
+      borderRadius: 4,
       backgroundColor: colors.surfaceSecondary,
     },
     pickerMonthActive: {

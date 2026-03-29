@@ -312,7 +312,7 @@ export default function HomeScreen() {
       <Modal visible={isNewSignup} animationType="fade" transparent>
         <View style={s.paywallOverlay}>
           <View style={[s.paywallBox, { maxWidth: 400, paddingBottom: 20 }]}>
-            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primaryLight, alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
+            <View style={{ width: 64, height: 64, borderRadius: 6, backgroundColor: colors.primaryLight, alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
               <Feather name="check-circle" size={32} color={colors.primary} />
             </View>
             <Text style={s.paywallTitle}>Welcome to Time Tracker!</Text>
@@ -335,7 +335,7 @@ export default function HomeScreen() {
             ) : (
               <ScrollView style={{ width: "100%", maxHeight: 340 }} showsVerticalScrollIndicator={false}>
                 <TouchableOpacity
-                  style={{ backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 16, marginBottom: 10 }}
+                  style={{ backgroundColor: colors.surface, borderRadius: 4, borderWidth: 1, borderColor: colors.border, padding: 16, marginBottom: 10 }}
                   activeOpacity={0.8}
                   onPress={() => { clearNewSignup(); }}
                 >
@@ -347,7 +347,7 @@ export default function HomeScreen() {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={{ backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.primary, padding: 16, marginBottom: 10 }}
+                  style={{ backgroundColor: colors.surface, borderRadius: 4, borderWidth: 1, borderColor: colors.primary, padding: 16, marginBottom: 10 }}
                   activeOpacity={0.7}
                   disabled={welcomeUpgrading}
                   onPress={async () => {
@@ -367,7 +367,7 @@ export default function HomeScreen() {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={{ backgroundColor: colors.surface, borderRadius: 14, borderWidth: 2, borderColor: colors.primary, padding: 16, marginBottom: 10 }}
+                  style={{ backgroundColor: colors.surface, borderRadius: 4, borderWidth: 2, borderColor: colors.primary, padding: 16, marginBottom: 10 }}
                   activeOpacity={0.7}
                   disabled={welcomeUpgrading}
                   onPress={async () => {
@@ -384,7 +384,7 @@ export default function HomeScreen() {
                     <Text style={{ fontSize: 16, fontFamily: "Inter_700Bold", color: colors.primary }}>$199<Text style={{ fontSize: 13, color: colors.textSecondary }}>/yr</Text></Text>
                   </View>
                   <Text style={{ fontSize: 13, fontFamily: "Inter_400Regular", color: colors.textSecondary, marginTop: 4 }}>Unlimited entries · 2 months free</Text>
-                  <View style={{ backgroundColor: "#dcfce7", borderRadius: 8, paddingVertical: 4, paddingHorizontal: 10, alignSelf: "flex-start", marginTop: 8 }}>
+                  <View style={{ backgroundColor: "#dcfce7", borderRadius: 3, paddingVertical: 4, paddingHorizontal: 10, alignSelf: "flex-start", marginTop: 8 }}>
                     <Text style={{ fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#16a34a" }}>Best Value</Text>
                   </View>
                 </TouchableOpacity>
@@ -437,7 +437,7 @@ const createStyles = (colors: any) =>
     },
     clientInfoCard: {
       backgroundColor: colors.surface,
-      borderRadius: 14,
+      borderRadius: 4,
       padding: 14,
       gap: 8,
       borderWidth: 1,
@@ -470,7 +470,7 @@ const createStyles = (colors: any) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 16,
+      borderRadius: 4,
       paddingVertical: 20,
       gap: 10,
     },
@@ -516,7 +516,7 @@ const createStyles = (colors: any) =>
     },
     paywallBox: {
       backgroundColor: colors.surface,
-      borderRadius: 20,
+      borderRadius: 6,
       padding: 28,
       width: "100%",
       maxWidth: 360,
@@ -526,7 +526,7 @@ const createStyles = (colors: any) =>
     paywallIcon: {
       width: 64,
       height: 64,
-      borderRadius: 32,
+      borderRadius: 6,
       backgroundColor: colors.primaryLight,
       justifyContent: "center",
       alignItems: "center",
@@ -548,7 +548,7 @@ const createStyles = (colors: any) =>
     },
     paywallButton: {
       width: "100%",
-      borderRadius: 12,
+      borderRadius: 4,
       paddingVertical: 14,
       alignItems: "center",
     },

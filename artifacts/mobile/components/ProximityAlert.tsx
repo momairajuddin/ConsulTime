@@ -86,18 +86,18 @@ export default function ProximityAlert() {
 const createStyles = (colors: any) =>
   StyleSheet.create({
     overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: "center", paddingHorizontal: 30 },
-    card: { backgroundColor: colors.surface, borderRadius: 24, padding: 28, alignItems: "center", gap: 12, shadowColor: "#000", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.15, shadowRadius: 24, elevation: 8 },
-    iconContainer: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primaryLight, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+    card: { backgroundColor: colors.surface, borderRadius: 6, padding: 28, alignItems: "center", gap: 12, shadowColor: "#000", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.15, shadowRadius: 24, elevation: 8 },
+    iconContainer: { width: 64, height: 64, borderRadius: 4, backgroundColor: colors.primaryLight, alignItems: "center", justifyContent: "center", marginBottom: 4 },
     title: { fontSize: 22, fontFamily: "Inter_700Bold", color: colors.text },
     message: { fontSize: 16, fontFamily: "Inter_400Regular", color: colors.textSecondary, textAlign: "center", lineHeight: 24 },
     clientName: { fontFamily: "Inter_600SemiBold", color: colors.text },
     addressRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     addressText: { fontSize: 13, fontFamily: "Inter_400Regular", color: colors.textTertiary },
-    rateRow: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.primaryLight, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 },
+    rateRow: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.primaryLight, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 6 },
     rateText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: colors.primaryDark },
     buttonsRow: { flexDirection: "row", gap: 10, marginTop: 8, width: "100%" },
-    dismissBtn: { flex: 1, alignItems: "center", paddingVertical: 16, borderRadius: 14, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border },
+    dismissBtn: { flex: 1, alignItems: "center", paddingVertical: 16, borderRadius: 4, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border },
     dismissText: { fontSize: 16, fontFamily: "Inter_500Medium", color: colors.textSecondary },
-    startBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 16, borderRadius: 14, backgroundColor: colors.primary, gap: 6, shadowColor: colors.primary, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.3, shadowRadius: 6, elevation: 3 },
+    startBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 16, borderRadius: 4, backgroundColor: colors.primary, gap: 6, shadowColor: colors.primary, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.3, shadowRadius: 6, elevation: 3 },
     startText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#fff" },
   });

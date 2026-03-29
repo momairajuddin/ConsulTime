@@ -279,19 +279,19 @@ export default function ClientsScreen() {
 
       <Modal visible={deleteConfirm?.visible === true} animationType="fade" transparent>
         <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center", padding: 24 }}>
-          <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 24, width: "100%", maxWidth: 340, gap: 12 }}>
+          <View style={{ backgroundColor: colors.surface, borderRadius: 6, padding: 24, width: "100%", maxWidth: 340, gap: 12 }}>
             <Text style={{ fontSize: 18, fontFamily: "Inter_700Bold", color: colors.text, textAlign: "center" }}>Delete Client</Text>
             <Text style={{ fontSize: 14, fontFamily: "Inter_400Regular", color: colors.textSecondary, textAlign: "center" }}>Remove {deleteConfirm?.client?.name}?</Text>
             <View style={{ flexDirection: "row", gap: 12, marginTop: 4 }}>
               <TouchableOpacity
-                style={{ flex: 1, backgroundColor: colors.surfaceSecondary, borderRadius: 12, paddingVertical: 12, alignItems: "center" }}
+                style={{ flex: 1, backgroundColor: colors.surfaceSecondary, borderRadius: 4, paddingVertical: 12, alignItems: "center" }}
                 onPress={() => setDeleteConfirm(null)}
                 activeOpacity={0.8}
               >
                 <Text style={{ fontSize: 15, fontFamily: "Inter_600SemiBold", color: colors.text }}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={{ flex: 1, backgroundColor: "#fee2e2", borderRadius: 12, paddingVertical: 12, alignItems: "center" }}
+                style={{ flex: 1, backgroundColor: "#fee2e2", borderRadius: 4, paddingVertical: 12, alignItems: "center" }}
                 onPress={() => {
                   if (deleteConfirm?.client) {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -330,7 +330,7 @@ const createStyles = (colors: any) =>
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: colors.surface,
-      borderRadius: 14,
+      borderRadius: 4,
       padding: 16,
       gap: 14,
       borderWidth: 1,
@@ -344,7 +344,7 @@ const createStyles = (colors: any) =>
     avatar: {
       width: 44,
       height: 44,
-      borderRadius: 22,
+      borderRadius: 4,
       backgroundColor: colors.primaryLight,
       alignItems: "center",
       justifyContent: "center",
@@ -403,7 +403,7 @@ const createStyles = (colors: any) =>
       right: 20,
       width: 56,
       height: 56,
-      borderRadius: 28,
+      borderRadius: 6,
       backgroundColor: colors.primary,
       alignItems: "center",
       justifyContent: "center",
@@ -452,7 +452,7 @@ const createStyles = (colors: any) =>
     },
     input: {
       backgroundColor: colors.surface,
-      borderRadius: 14,
+      borderRadius: 4,
       borderWidth: 1,
       borderColor: colors.border,
       paddingHorizontal: 16,
@@ -467,7 +467,7 @@ const createStyles = (colors: any) =>
       justifyContent: "center",
       gap: 6,
       paddingVertical: 10,
-      borderRadius: 10,
+      borderRadius: 4,
       backgroundColor: colors.primaryLight,
       marginTop: 4,
     },
@@ -478,7 +478,7 @@ const createStyles = (colors: any) =>
     },
     saveButton: {
       backgroundColor: colors.primary,
-      borderRadius: 14,
+      borderRadius: 4,
       paddingVertical: 18,
       alignItems: "center",
       marginTop: 8,
