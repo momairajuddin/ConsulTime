@@ -16,6 +16,7 @@ export const clientsTable = pgTable("clients", {
   address: text("address"),
   phone: text("phone"),
   hourly_rate: decimal("hourly_rate", { precision: 10, scale: 2 }).notNull().default("0"),
+  travel_rate: decimal("travel_rate", { precision: 10, scale: 2 }).notNull().default("0"),
   latitude: decimal("latitude", { precision: 10, scale: 7 }),
   longitude: decimal("longitude", { precision: 10, scale: 7 }),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

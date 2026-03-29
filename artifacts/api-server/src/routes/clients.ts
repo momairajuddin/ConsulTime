@@ -34,16 +34,16 @@ clientsRouter.get("/clients/:id", requireAuth, async (req: AuthRequest, res: Res
 
 clientsRouter.post("/clients", requireAuth, async (req: AuthRequest, res: Response) => {
   try {
-    const { name, address, phone, hourly_rate, latitude, longitude } = req.body;
+    const { name, address, phone, hourly_rate, travel_rate, latitude, longitude } = req.body;
     if (!name) {
       res.status(400).json({ success: false, error: "Name is required" });
       return;
     }
     const result = await pool.query(
-      `INSERT INTO clients (user_id, name, address, phone, hourly_rate, latitude, longitude)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO clients (user_id, name, address, phone, hourly_rate, travel_rate, latitude, longitude)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
-      [req.userId, name, address || null, phone || null, hourly_rate || 0, latitude || null, longitude || null]
+      [req.userId, name, address || null, phone || null, hourly_rate || 0, travel_rate || 0, latitude || null, longitude || null]
     );
     res.status(201).json({ success: true, client: result.rows[0] });
   } catch {
@@ -53,12 +53,13 @@ clientsRouter.post("/clients", requireAuth, async (req: AuthRequest, res: Respon
 
 clientsRouter.put("/clients/:id", requireAuth, async (req: AuthRequest, res: Response) => {
   try {
-    const { name, address, phone, hourly_rate, latitude, longitude } = req.body;
+    const { name, address, phone, hourly_rate, travel_rate, latitude, longitude } = req.body;
     const result = await pool.query(
       `UPDATE clients SET name = COALESCE($1, name), address = $2, phone = $3, 
-       hourly_rate = COALESCE($4, hourly_rate), latitude = $5, longitude = $6, updated_at = now()
-       WHERE id = $7 AND user_id = $8 RETURNING *`,
-      [name, address, phone, hourly_rate, latitude, longitude, req.params.id, req.userId]
+       hourly_rate = COALESCE($4, hourly_rate), travel_rate = COALESCE($5, travel_rate), 
+       latitude = $6, longitude = $7, updated_at = now()
+       WHERE id = $8 AND user_id = $9 RETURNING *`,
+      [name, address, phone, hourly_rate, travel_rate, latitude, longitude, req.params.id, req.userId]
     );
     if (result.rows.length === 0) {
       res.status(404).json({ success: false, error: "Client not found" });
