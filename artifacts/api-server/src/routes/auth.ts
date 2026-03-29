@@ -41,7 +41,7 @@ authRouter.post("/auth/register", async (req: Request, res: Response) => {
     const passwordHash = await bcrypt.hash(password, salt);
 
     const result = await pool.query(
-      "INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email, created_at",
+      "INSERT INTO users (email, password_hash, subscription_tier) VALUES ($1, $2, 'free') RETURNING id, email, subscription_tier, subscription_start, subscription_end, created_at",
       [email.toLowerCase(), passwordHash]
     );
 
@@ -52,7 +52,13 @@ authRouter.post("/auth/register", async (req: Request, res: Response) => {
 
     res.status(201).json({
       success: true,
-      user: { id: user.id, email: user.email },
+      user: {
+        id: user.id,
+        email: user.email,
+        subscription_tier: user.subscription_tier,
+        subscription_start: user.subscription_start,
+        subscription_end: user.subscription_end,
+      },
       token,
     });
   } catch (err: unknown) {
@@ -71,7 +77,7 @@ authRouter.post("/auth/login", async (req: Request, res: Response) => {
       return;
     }
 
-    const result = await pool.query("SELECT id, email, password_hash FROM users WHERE email = $1", [email.toLowerCase()]);
+    const result = await pool.query("SELECT id, email, password_hash, subscription_tier, subscription_start, subscription_end FROM users WHERE email = $1", [email.toLowerCase()]);
     if (result.rows.length === 0) {
       res.status(401).json({ success: false, error: "Invalid email or password" });
       return;
@@ -90,7 +96,13 @@ authRouter.post("/auth/login", async (req: Request, res: Response) => {
 
     res.json({
       success: true,
-      user: { id: user.id, email: user.email },
+      user: {
+        id: user.id,
+        email: user.email,
+        subscription_tier: user.subscription_tier,
+        subscription_start: user.subscription_start,
+        subscription_end: user.subscription_end,
+      },
       token,
     });
   } catch (err: unknown) {
@@ -111,13 +123,23 @@ authRouter.get("/auth/me", async (req: Request, res: Response) => {
     const token = authHeader.split(" ")[1];
     const decoded = jwt.verify(token, JWT_SECRET) as { userId: number; email: string };
 
-    const result = await pool.query("SELECT id, email, created_at FROM users WHERE id = $1", [decoded.userId]);
+    const result = await pool.query("SELECT id, email, subscription_tier, subscription_start, subscription_end, created_at FROM users WHERE id = $1", [decoded.userId]);
     if (result.rows.length === 0) {
       res.status(401).json({ success: false, error: "User not found" });
       return;
     }
 
-    res.json({ success: true, user: result.rows[0] });
+    const u = result.rows[0];
+    res.json({
+      success: true,
+      user: {
+        id: u.id,
+        email: u.email,
+        subscription_tier: u.subscription_tier,
+        subscription_start: u.subscription_start,
+        subscription_end: u.subscription_end,
+      },
+    });
   } catch {
     res.status(401).json({ success: false, error: "Invalid or expired token" });
   }

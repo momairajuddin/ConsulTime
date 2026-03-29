@@ -29,9 +29,9 @@ interface TimerContextValue {
   stopTimer: () => { roundedStart: Date; roundedEnd: Date; actualMinutes: number; billableMinutes: number; pauses: PauseEntry[] } | null;
   resetTimer: () => void;
   timeEntries: TimeEntry[];
-  addTimeEntry: (entry: TimeEntry) => void;
+  addTimeEntry: (entry: TimeEntry) => Promise<{ success: boolean; subscriptionLimit?: boolean }>;
   deleteTimeEntry: (id: string) => void;
-  saveTimeEntryToSupabase: (entry: TimeEntry) => Promise<boolean>;
+  saveTimeEntryToSupabase: (entry: TimeEntry) => Promise<{ success: boolean; subscriptionLimit?: boolean }>;
   predefinedNotes: string[];
   addPredefinedNote: (note: string) => void;
   deletePredefinedNote: (note: string) => void;
@@ -310,21 +310,28 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const saveTimeEntryToSupabase = useCallback(async (entry: TimeEntry): Promise<boolean> => {
+  const saveTimeEntryToSupabase = useCallback(async (entry: TimeEntry): Promise<{ success: boolean; subscriptionLimit?: boolean }> => {
     try {
       const data = await apiRequest<{ success: boolean }>("/time-entries", {
         method: "POST",
         body: JSON.stringify(entry),
       });
-      return data.success;
-    } catch {
-      return false;
+      return { success: data.success };
+    } catch (err: any) {
+      const msg = (err?.message || "").toLowerCase();
+      if (msg.includes("subscription_limit") || msg.includes("free tier") || msg.includes("entry limit") || msg.includes("limit reached")) {
+        return { success: false, subscriptionLimit: true };
+      }
+      return { success: false };
     }
   }, []);
 
-  const addTimeEntry = useCallback((entry: TimeEntry) => {
-    setTimeEntries((prev) => [entry, ...prev]);
-    saveTimeEntryToSupabase(entry);
+  const addTimeEntry = useCallback(async (entry: TimeEntry): Promise<{ success: boolean; subscriptionLimit?: boolean }> => {
+    const result = await saveTimeEntryToSupabase(entry);
+    if (result.success) {
+      setTimeEntries((prev) => [entry, ...prev]);
+    }
+    return result;
   }, [saveTimeEntryToSupabase]);
 
   const deleteTimeEntry = useCallback(async (id: string) => {

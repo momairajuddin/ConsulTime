@@ -8,12 +8,14 @@ import {
   Alert,
   TextInput,
   Modal,
+  ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { useTimer } from "@/contexts/TimerContext";
 import { useClients } from "@/contexts/ClientsContext";
 import { formatElapsedSeconds, calculateTotalAmount } from "@/lib/billing";
@@ -34,6 +36,10 @@ export default function TimerScreen() {
     predefinedNotes,
   } = useTimer();
   const { clients } = useClients();
+  const { subscription, upgradeTier } = useAuth();
+  const [showPaywall, setShowPaywall] = useState(false);
+  const [paywallUpgrading, setPaywallUpgrading] = useState(false);
+  const [pendingEntry, setPendingEntry] = useState<any>(null);
 
   const [showPauseReasonModal, setShowPauseReasonModal] = useState(false);
   const [pauseReason, setPauseReason] = useState("");
@@ -101,12 +107,12 @@ export default function TimerScreen() {
     }
   };
 
-  const handleNotesSave = (data: NotesSubmitData) => {
+  const handleNotesSave = async (data: NotesSubmitData) => {
     if (!notesModalData) return;
     const finalClient = data.selectedClient;
     const totalAmount = calculateTotalAmount(notesModalData.billableMinutes, finalClient.hourly_rate);
 
-    addTimeEntry({
+    const entry = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
       client_id: finalClient.id,
       service_id: null,
@@ -121,9 +127,15 @@ export default function TimerScreen() {
       pauses: notesModalData.pauses,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
-    });
+    };
+    const result = await addTimeEntry(entry);
     setNotesModalData(null);
-    router.replace("/(tabs)");
+    if (result.subscriptionLimit) {
+      setPendingEntry(entry);
+      setShowPaywall(true);
+    } else if (result.success) {
+      router.replace("/(tabs)");
+    }
   };
 
   const handleNotesClose = () => {
@@ -331,6 +343,59 @@ export default function TimerScreen() {
                 <Text style={s.pauseConfirmText}>Cancel Timer</Text>
               </TouchableOpacity>
             </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={showPaywall} animationType="fade" transparent>
+        <View style={s.modalOverlay}>
+          <View style={[s.pauseModal, { gap: 12, maxWidth: 360 }]}>
+            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primaryLight, justifyContent: "center", alignItems: "center", alignSelf: "center" }}>
+              <Feather name="lock" size={32} color={colors.primary} />
+            </View>
+            <Text style={[s.pauseModalTitle, { textAlign: "center" }]}>Entry Limit Reached</Text>
+            <Text style={[s.pauseModalSubtitle, { textAlign: "center" }]}>
+              You've used all 10 free entries this month. Upgrade to Pro for unlimited time tracking.
+            </Text>
+            <TouchableOpacity
+              style={[s.pauseConfirmBtn, { backgroundColor: colors.primary, width: "100%" }]}
+              activeOpacity={0.8}
+              disabled={paywallUpgrading}
+              onPress={async () => {
+                setPaywallUpgrading(true);
+                try {
+                  await upgradeTier("monthly");
+                  if (pendingEntry) { await addTimeEntry(pendingEntry); setPendingEntry(null); }
+                  setShowPaywall(false); router.replace("/(tabs)");
+                } catch {}
+                setPaywallUpgrading(false);
+              }}
+            >
+              {paywallUpgrading ? <ActivityIndicator color="#fff" /> : <Text style={s.pauseConfirmText}>Upgrade Monthly — $19.99/mo</Text>}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[s.pauseConfirmBtn, { backgroundColor: colors.primary, width: "100%", opacity: 0.9 }]}
+              activeOpacity={0.8}
+              disabled={paywallUpgrading}
+              onPress={async () => {
+                setPaywallUpgrading(true);
+                try {
+                  await upgradeTier("yearly");
+                  if (pendingEntry) { await addTimeEntry(pendingEntry); setPendingEntry(null); }
+                  setShowPaywall(false); router.replace("/(tabs)");
+                } catch {}
+                setPaywallUpgrading(false);
+              }}
+            >
+              {paywallUpgrading ? <ActivityIndicator color="#fff" /> : <Text style={s.pauseConfirmText}>Upgrade Yearly — $199/yr (Save $40)</Text>}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[s.pauseSkipBtn, { width: "100%" }]}
+              onPress={() => { setShowPaywall(false); setPendingEntry(null); router.replace("/(tabs)"); }}
+              activeOpacity={0.8}
+            >
+              <Text style={s.pauseSkipText}>Not Now</Text>
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>

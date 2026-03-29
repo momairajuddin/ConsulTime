@@ -5,6 +5,22 @@ import { apiRequest, setOnUnauthorized } from "@/lib/api";
 interface User {
   id: number;
   email: string;
+  subscription_tier: "free" | "monthly" | "yearly";
+  subscription_start: string | null;
+  subscription_end: string | null;
+}
+
+interface SubscriptionInfo {
+  tier: string;
+  name: string;
+  price: number;
+  entriesPerMonth: number;
+  entriesThisMonth: number;
+  canCreateEntry: boolean;
+  remainingEntries: number;
+  subscriptionStart: string | null;
+  subscriptionEnd: string | null;
+  isExpired: boolean;
 }
 
 interface AuthContextValue {
@@ -12,9 +28,13 @@ interface AuthContextValue {
   token: string | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  subscription: SubscriptionInfo | null;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  refreshSubscription: () => Promise<void>;
+  upgradeTier: (tier: "monthly" | "yearly") => Promise<void>;
+  cancelSubscription: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue>({
@@ -22,9 +42,13 @@ const AuthContext = createContext<AuthContextValue>({
   token: null,
   isLoading: true,
   isAuthenticated: false,
+  subscription: null,
   login: async () => {},
   register: async () => {},
   logout: async () => {},
+  refreshSubscription: async () => {},
+  upgradeTier: async () => {},
+  cancelSubscription: async () => {},
 });
 
 const AUTH_TOKEN_KEY = "@timetracker_auth_token";
@@ -34,6 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
 
   const clearAuth = useCallback(async () => {
     await Promise.all([
@@ -42,6 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     ]);
     setToken(null);
     setUser(null);
+    setSubscription(null);
   }, []);
 
   useEffect(() => {
@@ -52,6 +78,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     loadStoredAuth();
+  }, []);
+
+  const refreshSubscription = useCallback(async () => {
+    try {
+      const data = await apiRequest("/subscription");
+      setSubscription(data.subscription);
+    } catch (e) {
+      console.error("[AUTH] Failed to fetch subscription:", e);
+    }
   }, []);
 
   const loadStoredAuth = async () => {
@@ -82,6 +117,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  useEffect(() => {
+    if (user && token) {
+      refreshSubscription();
+    }
+  }, [user, token, refreshSubscription]);
+
   const saveAuth = async (newToken: string, newUser: User) => {
     await Promise.all([
       AsyncStorage.setItem(AUTH_TOKEN_KEY, newToken),
@@ -107,6 +148,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await saveAuth(data.token, data.user);
   }, []);
 
+  const upgradeTier = useCallback(async (tier: "monthly" | "yearly") => {
+    const data = await apiRequest("/subscription/upgrade", {
+      method: "POST",
+      body: JSON.stringify({ tier }),
+    });
+    if (data.success) {
+      await refreshSubscription();
+      const meData = await apiRequest("/auth/me");
+      if (meData.user) {
+        setUser(meData.user);
+        await AsyncStorage.setItem(AUTH_USER_KEY, JSON.stringify(meData.user));
+      }
+    }
+  }, [refreshSubscription]);
+
+  const cancelSubscription = useCallback(async () => {
+    const data = await apiRequest("/subscription/cancel", {
+      method: "POST",
+    });
+    if (data.success) {
+      await refreshSubscription();
+      const meData = await apiRequest("/auth/me");
+      if (meData.user) {
+        setUser(meData.user);
+        await AsyncStorage.setItem(AUTH_USER_KEY, JSON.stringify(meData.user));
+      }
+    }
+  }, [refreshSubscription]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -114,9 +184,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         token,
         isLoading,
         isAuthenticated: !!user && !!token,
+        subscription,
         login,
         register,
         logout: clearAuth,
+        refreshSubscription,
+        upgradeTier,
+        cancelSubscription,
       }}
     >
       {children}

@@ -7,6 +7,7 @@ import servicesRouter from "./services";
 import timeEntriesRouter from "./timeEntries";
 import notesRouter from "./notes";
 import invoicesRouter from "./invoices";
+import subscriptionRouter from "./subscription";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(servicesRouter);
 router.use(timeEntriesRouter);
 router.use(notesRouter);
 router.use(invoicesRouter);
+router.use(subscriptionRouter);
 
 export default router;

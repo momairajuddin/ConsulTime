@@ -59,11 +59,11 @@ Time tracking and billing app built with Expo (React Native).
 - `app/timer.tsx` — Timer: live elapsed time, pause/resume with optional reason, stop with session details (notes, expenses, travel, client switch), billing rules applied
 - `app/(tabs)/clients.tsx` — Clients: list view with add/delete, FAB for new client, GPS coordinate input with "Use current location" button
 - `app/(tabs)/summary.tsx` — Summary: All/Monthly filter, month picker, stats cards (billable, earned, entries, expenses), entry cards with avatar/rate/extras, export FAB, long-press delete
-- `app/(tabs)/settings.tsx` — Settings: Manage Clients (add/edit/delete with GPS), Onsite Services CRUD, Predefined Notes CRUD, Send Monthly Report (xlsx email), Location Monitoring, Share App, Email Developer, Clear Data
+- `app/(tabs)/settings.tsx` — Settings: Manage Clients (add/edit/delete with GPS), Onsite Services CRUD, Predefined Notes CRUD, Send Monthly Report (xlsx email), Subscription management (plan picker modal with Free/Monthly/Yearly tiers), Location Monitoring, Share App, Email Developer, Clear Data
 
 ### Key Files
 - `constants/colors.ts` — Light and dark color palettes (ThemeColors type)
-- `contexts/AuthContext.tsx` — AuthProvider, useAuth hook (user, token, isAuthenticated, login, register, logout). Validates stored token on startup via /auth/me. Auto-clears on 401.
+- `contexts/AuthContext.tsx` — AuthProvider, useAuth hook (user, token, isAuthenticated, login, register, logout, subscription, refreshSubscription, upgradeTier, cancelSubscription). Validates stored token on startup via /auth/me. Auto-clears on 401. Subscription tiers: free (10 entries/month), monthly ($19.99), yearly ($199).
 - `contexts/ThemeContext.tsx` — ThemeProvider, useTheme hook (colors, mode, isDark, toggleTheme)
 - `contexts/TimerContext.tsx` — Timer state with pause/resume, time entries persistence, predefined notes CRUD, Supabase sync
 - `contexts/ClientsContext.tsx` — Client CRUD with AsyncStorage

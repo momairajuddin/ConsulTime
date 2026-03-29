@@ -44,6 +44,33 @@ timeEntriesRouter.post("/time-entries", requireAuth, async (req: AuthRequest, re
       return;
     }
 
+    const userResult = await pool.query(
+      "SELECT subscription_tier, subscription_end FROM users WHERE id = $1",
+      [req.userId]
+    );
+    const userRow = userResult.rows[0];
+    const now = new Date();
+    const tier = userRow?.subscription_tier || "free";
+    const isExpired = tier !== "free" && userRow?.subscription_end && new Date(userRow.subscription_end) < now;
+    const effectiveTier = isExpired ? "free" : tier;
+
+    if (effectiveTier === "free") {
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const countResult = await pool.query(
+        "SELECT COUNT(*)::int as count FROM time_entries WHERE user_id = $1 AND created_at >= $2",
+        [req.userId, startOfMonth.toISOString()]
+      );
+      const entriesThisMonth = countResult.rows[0].count;
+      if (entriesThisMonth >= 10) {
+        res.status(403).json({
+          success: false,
+          error: "Free tier limit reached. You can create up to 10 time entries per month. Upgrade to continue.",
+          code: "SUBSCRIPTION_LIMIT",
+        });
+        return;
+      }
+    }
+
     const clientCheck = await pool.query("SELECT id FROM clients WHERE id = $1 AND user_id = $2", [client_id, req.userId]);
     if (clientCheck.rows.length === 0) {
       res.status(400).json({ success: false, error: "Client not found" });

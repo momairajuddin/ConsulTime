@@ -35,7 +35,9 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const webTopPadding = Platform.OS === "web" ? 67 : 0;
   const { colors, isDark, toggleTheme } = useTheme();
-  const { logout, user } = useAuth();
+  const { logout, user, subscription, refreshSubscription, upgradeTier, cancelSubscription } = useAuth();
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
+  const [upgrading, setUpgrading] = useState(false);
   const { hasPermission, isMonitoring, requestPermission } = useLocation();
   const { clients, addClient, updateClient, deleteClient } = useClients();
   const { timeEntries, predefinedNotes, addPredefinedNote, deletePredefinedNote } = useTimer();
@@ -549,6 +551,44 @@ export default function SettingsScreen() {
       </View>
 
       <View style={s.section}>
+        <Text style={s.sectionTitle}>Subscription</Text>
+        <TouchableOpacity
+          style={[s.settingsRow, { flexDirection: "column", alignItems: "stretch", gap: 8 }]}
+          onPress={() => { refreshSubscription(); setShowSubscriptionModal(true); }}
+          activeOpacity={0.7}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <View style={[s.iconCircle, { backgroundColor: colors.primaryLight }]}>
+              <Feather name="award" size={18} color={colors.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.settingsTitle}>
+                {subscription?.tier === "monthly" ? "Monthly Pro" : subscription?.tier === "yearly" ? "Yearly Pro" : "Free Plan"}
+              </Text>
+              {subscription && subscription.tier === "free" ? (
+                <Text style={s.settingsSubtitle}>
+                  {subscription.remainingEntries} of {subscription.entriesPerMonth} entries remaining this month
+                </Text>
+              ) : subscription ? (
+                <Text style={s.settingsSubtitle}>
+                  Unlimited entries ·{" "}
+                  {subscription.subscriptionEnd
+                    ? `Renews ${new Date(subscription.subscriptionEnd).toLocaleDateString()}`
+                    : "Active"}
+                </Text>
+              ) : null}
+            </View>
+            <Feather name="chevron-right" size={18} color={colors.textTertiary} />
+          </View>
+          {subscription?.tier === "free" && (
+            <View style={{ backgroundColor: colors.primaryLight, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12, alignSelf: "flex-start", marginLeft: 42 }}>
+              <Text style={{ fontSize: 12, fontFamily: "Inter_600SemiBold", color: colors.primary }}>Upgrade for unlimited entries</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+      </View>
+
+      <View style={s.section}>
         <Text style={s.sectionTitle}>Reports</Text>
         <SettingsRow
           icon="file-text"
@@ -651,6 +691,125 @@ export default function SettingsScreen() {
         <Text style={s.appName}>Time Tracker</Text>
         <Text style={s.version}>Version 1.0.0</Text>
       </View>
+
+      <Modal visible={showSubscriptionModal} animationType="fade" transparent>
+        <View style={s.feedbackOverlay}>
+          <View style={[s.monthPickerBox, { maxWidth: 380 }]}>
+            <Text style={[s.feedbackTitle, { marginBottom: 4 }]}>Choose Your Plan</Text>
+            <Text style={[s.feedbackMessage, { marginBottom: 16 }]}>
+              {subscription?.tier === "free"
+                ? "Unlock unlimited time entries"
+                : `You're on the ${subscription?.tier === "monthly" ? "Monthly" : "Yearly"} plan`}
+            </Text>
+
+            <TouchableOpacity
+              style={[s.planCard, subscription?.tier === "free" && s.planCardActive]}
+              activeOpacity={0.8}
+              disabled
+            >
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <Text style={[s.planName, { color: colors.text }]}>Free</Text>
+                <Text style={[s.planPrice, { color: colors.textSecondary }]}>$0</Text>
+              </View>
+              <Text style={[s.planDesc, { color: colors.textSecondary }]}>10 entries per month</Text>
+              {subscription?.tier === "free" && (
+                <View style={[s.planBadge, { backgroundColor: colors.primaryLight }]}>
+                  <Text style={{ fontSize: 12, fontFamily: "Inter_600SemiBold", color: colors.primary }}>Current Plan</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[s.planCard, subscription?.tier === "monthly" && s.planCardActive]}
+              activeOpacity={0.7}
+              disabled={upgrading}
+              onPress={async () => {
+                setUpgrading(true);
+                try {
+                  await upgradeTier("monthly");
+                  setShowSubscriptionModal(false);
+                  setReportFeedback({ visible: true, success: true, message: "Upgraded to Monthly Pro! Enjoy unlimited entries." });
+                } catch (e: any) {
+                  setReportFeedback({ visible: true, success: false, message: e.message || "Upgrade failed" });
+                }
+                setUpgrading(false);
+              }}
+            >
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <Text style={[s.planName, { color: colors.text }]}>Monthly</Text>
+                <Text style={[s.planPrice, { color: colors.primary }]}>$19.99<Text style={{ fontSize: 13, color: colors.textSecondary }}>/mo</Text></Text>
+              </View>
+              <Text style={[s.planDesc, { color: colors.textSecondary }]}>Unlimited entries</Text>
+              {subscription?.tier === "monthly" && (
+                <View style={[s.planBadge, { backgroundColor: colors.primaryLight }]}>
+                  <Text style={{ fontSize: 12, fontFamily: "Inter_600SemiBold", color: colors.primary }}>Current Plan</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[s.planCard, subscription?.tier === "yearly" && s.planCardActive, { borderColor: colors.primary }]}
+              activeOpacity={0.7}
+              disabled={upgrading}
+              onPress={async () => {
+                setUpgrading(true);
+                try {
+                  await upgradeTier("yearly");
+                  setShowSubscriptionModal(false);
+                  setReportFeedback({ visible: true, success: true, message: "Upgraded to Yearly Pro! Enjoy unlimited entries." });
+                } catch (e: any) {
+                  setReportFeedback({ visible: true, success: false, message: e.message || "Upgrade failed" });
+                }
+                setUpgrading(false);
+              }}
+            >
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <Text style={[s.planName, { color: colors.text }]}>Yearly</Text>
+                <Text style={[s.planPrice, { color: colors.primary }]}>$199<Text style={{ fontSize: 13, color: colors.textSecondary }}>/yr</Text></Text>
+              </View>
+              <Text style={[s.planDesc, { color: colors.textSecondary }]}>Unlimited entries · 2 months free</Text>
+              <View style={[s.planBadge, { backgroundColor: "#dcfce7" }]}>
+                <Text style={{ fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#16a34a" }}>Best Value</Text>
+              </View>
+              {subscription?.tier === "yearly" && (
+                <View style={[s.planBadge, { backgroundColor: colors.primaryLight }]}>
+                  <Text style={{ fontSize: 12, fontFamily: "Inter_600SemiBold", color: colors.primary }}>Current Plan</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+
+            {upgrading && <ActivityIndicator style={{ marginTop: 8 }} color={colors.primary} />}
+
+            {subscription && subscription.tier !== "free" && (
+              <TouchableOpacity
+                style={[s.feedbackButton, { backgroundColor: "#fee2e2", marginTop: 12 }]}
+                onPress={async () => {
+                  setUpgrading(true);
+                  try {
+                    await cancelSubscription();
+                    setShowSubscriptionModal(false);
+                    setReportFeedback({ visible: true, success: true, message: "Subscription cancelled. You are now on the Free plan." });
+                  } catch (e: any) {
+                    setReportFeedback({ visible: true, success: false, message: e.message || "Cancel failed" });
+                  }
+                  setUpgrading(false);
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={[s.feedbackButtonText, { color: "#dc2626" }]}>Cancel Subscription</Text>
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity
+              style={[s.feedbackButton, { backgroundColor: colors.surfaceSecondary, marginTop: 8 }]}
+              onPress={() => setShowSubscriptionModal(false)}
+              activeOpacity={0.8}
+            >
+              <Text style={[s.feedbackButtonText, { color: colors.text }]}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
       <Modal visible={showMonthPicker} animationType="fade" transparent>
         <View style={s.feedbackOverlay}>
@@ -1109,6 +1268,38 @@ const createStyles = (colors: any) =>
       fontSize: 16,
       fontFamily: "Inter_500Medium",
       color: colors.text,
+    },
+    planCard: {
+      borderWidth: 1,
+      borderColor: colors.borderLight,
+      borderRadius: 14,
+      padding: 14,
+      marginBottom: 8,
+      gap: 4,
+    },
+    planCardActive: {
+      borderColor: colors.primary,
+      borderWidth: 2,
+      backgroundColor: colors.primaryLight,
+    },
+    planName: {
+      fontSize: 16,
+      fontFamily: "Inter_600SemiBold",
+    },
+    planPrice: {
+      fontSize: 18,
+      fontFamily: "Inter_700Bold",
+    },
+    planDesc: {
+      fontSize: 13,
+      fontFamily: "Inter_400Regular",
+    },
+    planBadge: {
+      alignSelf: "flex-start",
+      borderRadius: 6,
+      paddingVertical: 3,
+      paddingHorizontal: 8,
+      marginTop: 4,
     },
     deliveryOption: {
       flexDirection: "row",

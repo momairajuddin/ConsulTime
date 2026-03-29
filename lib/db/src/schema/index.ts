@@ -6,6 +6,9 @@ export const usersTable = pgTable("users", {
   id: serial("id").primaryKey(),
   email: varchar("email", { length: 255 }).notNull().unique(),
   password_hash: text("password_hash").notNull(),
+  subscription_tier: text("subscription_tier").notNull().default("free"),
+  subscription_start: timestamp("subscription_start", { withTimezone: true }),
+  subscription_end: timestamp("subscription_end", { withTimezone: true }),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
