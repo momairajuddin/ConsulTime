@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -15,13 +15,14 @@ import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/contexts/ThemeContext";
 import { useClients } from "@/contexts/ClientsContext";
 import type { Client } from "@/lib/types";
 
 export default function ClientsScreen() {
   const insets = useSafeAreaInsets();
   const { clients, addClient, deleteClient } = useClients();
+  const { colors } = useTheme();
   const [showAddModal, setShowAddModal] = useState(false);
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
@@ -102,30 +103,31 @@ export default function ClientsScreen() {
   };
 
   const webTopPadding = Platform.OS === "web" ? 67 : 0;
+  const s = useMemo(() => createStyles(colors), [colors]);
 
   return (
-    <View style={[styles.container, { paddingTop: webTopPadding }]}>
+    <View style={[s.container, { paddingTop: webTopPadding }]}>
       <FlatList
         data={clients}
         keyExtractor={(item) => item.id}
         scrollEnabled={clients.length > 0}
         contentContainerStyle={[
-          styles.listContent,
-          clients.length === 0 && styles.emptyContainer,
+          s.listContent,
+          clients.length === 0 && s.emptyContainer,
         ]}
         renderItem={({ item }) => (
-          <View style={styles.clientCard}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{item.name.charAt(0)}</Text>
+          <View style={s.clientCard}>
+            <View style={s.avatar}>
+              <Text style={s.avatarText}>{item.name.charAt(0)}</Text>
             </View>
-            <View style={styles.clientDetails}>
-              <Text style={styles.clientName}>{item.name}</Text>
-              <Text style={styles.clientMeta}>${item.hourly_rate.toFixed(2)}/hr</Text>
-              {item.phone ? <Text style={styles.clientMeta}>{item.phone}</Text> : null}
+            <View style={s.clientDetails}>
+              <Text style={s.clientName}>{item.name}</Text>
+              <Text style={s.clientMeta}>${item.hourly_rate.toFixed(2)}/hr</Text>
+              {item.phone ? <Text style={s.clientMeta}>{item.phone}</Text> : null}
               {item.latitude != null && item.longitude != null ? (
-                <View style={styles.locationBadge}>
-                  <Feather name="map-pin" size={11} color={Colors.light.primary} />
-                  <Text style={styles.locationBadgeText}>Location saved</Text>
+                <View style={s.locationBadge}>
+                  <Feather name="map-pin" size={11} color={colors.primary} />
+                  <Text style={s.locationBadgeText}>Location saved</Text>
                 </View>
               ) : null}
             </View>
@@ -133,21 +135,21 @@ export default function ClientsScreen() {
               onPress={() => handleDelete(item)}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
-              <Feather name="trash-2" size={18} color={Colors.light.error} />
+              <Feather name="trash-2" size={18} color={colors.error} />
             </TouchableOpacity>
           </View>
         )}
         ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Feather name="users" size={48} color={Colors.light.textTertiary} />
-            <Text style={styles.emptyTitle}>No Clients Yet</Text>
-            <Text style={styles.emptySubtext}>Add your first client to get started</Text>
+          <View style={s.emptyState}>
+            <Feather name="users" size={48} color={colors.textTertiary} />
+            <Text style={s.emptyTitle}>No Clients Yet</Text>
+            <Text style={s.emptySubtext}>Add your first client to get started</Text>
           </View>
         }
       />
 
       <TouchableOpacity
-        style={[styles.fab, { bottom: insets.bottom + (Platform.OS === "web" ? 34 : 80) }]}
+        style={[s.fab, { bottom: insets.bottom + (Platform.OS === "web" ? 34 : 80) }]}
         onPress={() => setShowAddModal(true)}
         activeOpacity={0.8}
         testID="add-client-btn"
@@ -156,94 +158,94 @@ export default function ClientsScreen() {
       </TouchableOpacity>
 
       <Modal visible={showAddModal} animationType="slide" presentationStyle="pageSheet">
-        <View style={[styles.modalContainer, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>New Client</Text>
+        <View style={[s.modalContainer, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
+          <View style={s.modalHeader}>
+            <Text style={s.modalTitle}>New Client</Text>
             <TouchableOpacity onPress={() => { setShowAddModal(false); resetForm(); }}>
-              <Feather name="x" size={24} color={Colors.light.text} />
+              <Feather name="x" size={24} color={colors.text} />
             </TouchableOpacity>
           </View>
-          <View style={styles.form}>
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>Name *</Text>
+          <View style={s.form}>
+            <View style={s.field}>
+              <Text style={s.fieldLabel}>Name *</Text>
               <TextInput
-                style={styles.input}
+                style={s.input}
                 value={name}
                 onChangeText={setName}
                 placeholder="Client name"
-                placeholderTextColor={Colors.light.textTertiary}
+                placeholderTextColor={colors.textTertiary}
               />
             </View>
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>Address</Text>
+            <View style={s.field}>
+              <Text style={s.fieldLabel}>Address</Text>
               <TextInput
-                style={styles.input}
+                style={s.input}
                 value={address}
                 onChangeText={setAddress}
                 placeholder="Street address"
-                placeholderTextColor={Colors.light.textTertiary}
+                placeholderTextColor={colors.textTertiary}
               />
             </View>
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>Phone</Text>
+            <View style={s.field}>
+              <Text style={s.fieldLabel}>Phone</Text>
               <TextInput
-                style={styles.input}
+                style={s.input}
                 value={phone}
                 onChangeText={setPhone}
                 placeholder="Phone number"
-                placeholderTextColor={Colors.light.textTertiary}
+                placeholderTextColor={colors.textTertiary}
                 keyboardType="phone-pad"
               />
             </View>
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>Hourly Rate ($)</Text>
+            <View style={s.field}>
+              <Text style={s.fieldLabel}>Hourly Rate ($)</Text>
               <TextInput
-                style={styles.input}
+                style={s.input}
                 value={rate}
                 onChangeText={setRate}
                 placeholder="0.00"
-                placeholderTextColor={Colors.light.textTertiary}
+                placeholderTextColor={colors.textTertiary}
                 keyboardType="decimal-pad"
               />
             </View>
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>GPS Coordinates</Text>
-              <View style={styles.coordRow}>
+            <View style={s.field}>
+              <Text style={s.fieldLabel}>GPS Coordinates</Text>
+              <View style={s.coordRow}>
                 <TextInput
-                  style={[styles.input, styles.coordInput]}
+                  style={[s.input, s.coordInput]}
                   value={latitude}
                   onChangeText={setLatitude}
                   placeholder="Latitude"
-                  placeholderTextColor={Colors.light.textTertiary}
+                  placeholderTextColor={colors.textTertiary}
                   keyboardType="decimal-pad"
                 />
                 <TextInput
-                  style={[styles.input, styles.coordInput]}
+                  style={[s.input, s.coordInput]}
                   value={longitude}
                   onChangeText={setLongitude}
                   placeholder="Longitude"
-                  placeholderTextColor={Colors.light.textTertiary}
+                  placeholderTextColor={colors.textTertiary}
                   keyboardType="decimal-pad"
                 />
               </View>
               <TouchableOpacity
-                style={styles.locationButton}
+                style={s.locationButton}
                 onPress={handleUseCurrentLocation}
                 activeOpacity={0.7}
                 disabled={fetchingLocation}
               >
                 {fetchingLocation ? (
-                  <ActivityIndicator size="small" color={Colors.light.primary} />
+                  <ActivityIndicator size="small" color={colors.primary} />
                 ) : (
-                  <Feather name="crosshair" size={16} color={Colors.light.primary} />
+                  <Feather name="crosshair" size={16} color={colors.primary} />
                 )}
-                <Text style={styles.locationButtonText}>
+                <Text style={s.locationButtonText}>
                   {fetchingLocation ? "Getting location..." : "Use current location"}
                 </Text>
               </TouchableOpacity>
             </View>
-            <TouchableOpacity style={styles.saveButton} onPress={handleAdd} activeOpacity={0.8}>
-              <Text style={styles.saveButtonText}>Add Client</Text>
+            <TouchableOpacity style={s.saveButton} onPress={handleAdd} activeOpacity={0.8}>
+              <Text style={s.saveButtonText}>Add Client</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -252,184 +254,185 @@ export default function ClientsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-  },
-  listContent: {
-    padding: 16,
-    gap: 10,
-    paddingBottom: 100,
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: "center",
-  },
-  clientCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.light.surface,
-    borderRadius: 14,
-    padding: 16,
-    gap: 14,
-    borderWidth: 1,
-    borderColor: Colors.light.borderLight,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.light.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.primary,
-  },
-  clientDetails: {
-    flex: 1,
-  },
-  clientName: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.text,
-  },
-  clientMeta: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.textSecondary,
-    marginTop: 2,
-  },
-  locationBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    marginTop: 4,
-  },
-  locationBadgeText: {
-    fontSize: 11,
-    fontFamily: "Inter_500Medium",
-    color: Colors.light.primary,
-  },
-  emptyState: {
-    alignItems: "center",
-    gap: 8,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.textSecondary,
-    marginTop: 4,
-  },
-  emptySubtext: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.textTertiary,
-  },
-  fab: {
-    position: "absolute",
-    right: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: Colors.light.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: Colors.light.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  modalContainer: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.light.borderLight,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.text,
-  },
-  form: {
-    padding: 20,
-    gap: 18,
-  },
-  field: {
-    gap: 6,
-  },
-  fieldLabel: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-    color: Colors.light.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginLeft: 4,
-  },
-  input: {
-    backgroundColor: Colors.light.surface,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 16,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.text,
-  },
-  coordRow: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  coordInput: {
-    flex: 1,
-  },
-  locationButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: Colors.light.primaryLight,
-    marginTop: 4,
-  },
-  locationButtonText: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-    color: Colors.light.primary,
-  },
-  saveButton: {
-    backgroundColor: Colors.light.primary,
-    borderRadius: 14,
-    paddingVertical: 18,
-    alignItems: "center",
-    marginTop: 8,
-    shadowColor: Colors.light.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  saveButtonText: {
-    fontSize: 17,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
-  },
-});
+const createStyles = (colors: any) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    listContent: {
+      padding: 16,
+      gap: 10,
+      paddingBottom: 100,
+    },
+    emptyContainer: {
+      flex: 1,
+      justifyContent: "center",
+    },
+    clientCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.surface,
+      borderRadius: 14,
+      padding: 16,
+      gap: 14,
+      borderWidth: 1,
+      borderColor: colors.borderLight,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.04,
+      shadowRadius: 4,
+      elevation: 1,
+    },
+    avatar: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.primaryLight,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    avatarText: {
+      fontSize: 18,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.primary,
+    },
+    clientDetails: {
+      flex: 1,
+    },
+    clientName: {
+      fontSize: 16,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.text,
+    },
+    clientMeta: {
+      fontSize: 13,
+      fontFamily: "Inter_400Regular",
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    locationBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      marginTop: 4,
+    },
+    locationBadgeText: {
+      fontSize: 11,
+      fontFamily: "Inter_500Medium",
+      color: colors.primary,
+    },
+    emptyState: {
+      alignItems: "center",
+      gap: 8,
+    },
+    emptyTitle: {
+      fontSize: 18,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.textSecondary,
+      marginTop: 4,
+    },
+    emptySubtext: {
+      fontSize: 14,
+      fontFamily: "Inter_400Regular",
+      color: colors.textTertiary,
+    },
+    fab: {
+      position: "absolute",
+      right: 20,
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 6,
+    },
+    modalContainer: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    modalHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.borderLight,
+    },
+    modalTitle: {
+      fontSize: 18,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.text,
+    },
+    form: {
+      padding: 20,
+      gap: 18,
+    },
+    field: {
+      gap: 6,
+    },
+    fieldLabel: {
+      fontSize: 13,
+      fontFamily: "Inter_500Medium",
+      color: colors.textSecondary,
+      textTransform: "uppercase",
+      letterSpacing: 0.5,
+      marginLeft: 4,
+    },
+    input: {
+      backgroundColor: colors.surface,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      fontSize: 16,
+      fontFamily: "Inter_400Regular",
+      color: colors.text,
+    },
+    coordRow: {
+      flexDirection: "row",
+      gap: 10,
+    },
+    coordInput: {
+      flex: 1,
+    },
+    locationButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      paddingVertical: 10,
+      borderRadius: 10,
+      backgroundColor: colors.primaryLight,
+      marginTop: 4,
+    },
+    locationButtonText: {
+      fontSize: 14,
+      fontFamily: "Inter_500Medium",
+      color: colors.primary,
+    },
+    saveButton: {
+      backgroundColor: colors.primary,
+      borderRadius: 14,
+      paddingVertical: 18,
+      alignItems: "center",
+      marginTop: 8,
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.25,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+    saveButtonText: {
+      fontSize: 17,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
+    },
+  });

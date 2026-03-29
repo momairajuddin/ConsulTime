@@ -48,7 +48,7 @@ Time tracking and billing app built with Expo (React Native).
 - **State management**: React Context (TimerContext, ClientsContext, LocationContext) with AsyncStorage persistence
 - **Backend**: Supabase (configured via `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`), lazy-init to avoid crashes when not configured
 - **Geolocation**: expo-location foreground monitoring with proximity alerts (~150ft / 45.72m)
-- **Theme**: Light modern UI with teal (#0D9488) primary color, Inter font, rounded corners, subtle shadows
+- **Theme**: Dark/Light mode with ThemeContext (`useTheme()` hook), toggle in Settings. Light: teal (#0D9488) primary. Dark: navy (#0F172A) bg, teal (#2DD4BF) primary. All screens use `createStyles(colors)` + `useMemo` pattern for dynamic theming. Preference persisted via AsyncStorage (`@theme_mode`)
 
 ### Screens
 - `app/(tabs)/index.tsx` — Home: date/time display, client selector, Start Timer / Specify Time / Cancel buttons, manual time with billing rules + mandatory notes
@@ -58,7 +58,8 @@ Time tracking and billing app built with Expo (React Native).
 - `app/(tabs)/settings.tsx` — Settings: Manage Clients (add/edit/delete with GPS), Onsite Services CRUD, Predefined Notes CRUD, Send Monthly Report (xlsx email), Location Monitoring, Share App, Email Developer, Clear Data
 
 ### Key Files
-- `constants/colors.ts` — Global theme colors
+- `constants/colors.ts` — Light and dark color palettes (ThemeColors type)
+- `contexts/ThemeContext.tsx` — ThemeProvider, useTheme hook (colors, mode, isDark, toggleTheme)
 - `contexts/TimerContext.tsx` — Timer state with pause/resume, time entries persistence, predefined notes CRUD, Supabase sync
 - `contexts/ClientsContext.tsx` — Client CRUD with AsyncStorage
 - `contexts/LocationContext.tsx` — Foreground location monitoring, proximity detection, cooldown after dismissal

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/contexts/ThemeContext";
 import type { Client } from "@/lib/types";
 
 interface ClientSelectorProps {
@@ -24,6 +24,7 @@ export default function ClientSelector({ clients, selectedClient, onSelect }: Cl
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
 
   const filtered = clients.filter((c) =>
     c.name.toLowerCase().includes(search.toLowerCase())
@@ -35,33 +36,35 @@ export default function ClientSelector({ clients, selectedClient, onSelect }: Cl
     setSearch("");
   };
 
+  const s = useMemo(() => createStyles(colors), [colors]);
+
   return (
     <>
       <TouchableOpacity
-        style={styles.selector}
+        style={s.selector}
         onPress={() => setIsOpen(true)}
         activeOpacity={0.7}
         testID="client-selector"
       >
-        <View style={styles.selectorContent}>
-          <Feather name="user" size={20} color={Colors.light.textSecondary} />
+        <View style={s.selectorContent}>
+          <Feather name="user" size={20} color={colors.textSecondary} />
           <Text
             style={[
-              styles.selectorText,
-              !selectedClient && styles.selectorPlaceholder,
+              s.selectorText,
+              !selectedClient && s.selectorPlaceholder,
             ]}
             numberOfLines={1}
           >
             {selectedClient ? selectedClient.name : "Select a client"}
           </Text>
         </View>
-        <Feather name="chevron-down" size={20} color={Colors.light.textSecondary} />
+        <Feather name="chevron-down" size={20} color={colors.textSecondary} />
       </TouchableOpacity>
 
       <Modal visible={isOpen} animationType="slide" presentationStyle="pageSheet">
-        <View style={[styles.modalContainer, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Select Client</Text>
+        <View style={[s.modalContainer, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
+          <View style={s.modalHeader}>
+            <Text style={s.modalTitle}>Select Client</Text>
             <TouchableOpacity
               onPress={() => {
                 setIsOpen(false);
@@ -69,23 +72,23 @@ export default function ClientSelector({ clients, selectedClient, onSelect }: Cl
               }}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
-              <Feather name="x" size={24} color={Colors.light.text} />
+              <Feather name="x" size={24} color={colors.text} />
             </TouchableOpacity>
           </View>
 
-          <View style={styles.searchContainer}>
-            <Feather name="search" size={18} color={Colors.light.textTertiary} />
+          <View style={s.searchContainer}>
+            <Feather name="search" size={18} color={colors.textTertiary} />
             <TextInput
-              style={styles.searchInput}
+              style={s.searchInput}
               placeholder="Search clients..."
-              placeholderTextColor={Colors.light.textTertiary}
+              placeholderTextColor={colors.textTertiary}
               value={search}
               onChangeText={setSearch}
               autoFocus
             />
             {search.length > 0 && (
               <TouchableOpacity onPress={() => setSearch("")}>
-                <Feather name="x-circle" size={18} color={Colors.light.textTertiary} />
+                <Feather name="x-circle" size={18} color={colors.textTertiary} />
               </TouchableOpacity>
             )}
           </View>
@@ -97,35 +100,35 @@ export default function ClientSelector({ clients, selectedClient, onSelect }: Cl
             renderItem={({ item }) => (
               <TouchableOpacity
                 style={[
-                  styles.clientRow,
-                  selectedClient?.id === item.id && styles.clientRowSelected,
+                  s.clientRow,
+                  selectedClient?.id === item.id && s.clientRowSelected,
                 ]}
                 onPress={() => handleSelect(item)}
                 activeOpacity={0.7}
               >
-                <View style={styles.clientAvatar}>
-                  <Text style={styles.clientAvatarText}>
+                <View style={s.clientAvatar}>
+                  <Text style={s.clientAvatarText}>
                     {item.name.charAt(0).toUpperCase()}
                   </Text>
                 </View>
-                <View style={styles.clientInfo}>
-                  <Text style={styles.clientName}>{item.name}</Text>
-                  <Text style={styles.clientRate}>
+                <View style={s.clientInfo}>
+                  <Text style={s.clientName}>{item.name}</Text>
+                  <Text style={s.clientRate}>
                     ${item.hourly_rate.toFixed(2)}/hr
                   </Text>
                 </View>
                 {selectedClient?.id === item.id && (
-                  <Feather name="check" size={20} color={Colors.light.primary} />
+                  <Feather name="check" size={20} color={colors.primary} />
                 )}
               </TouchableOpacity>
             )}
             ListEmptyComponent={
-              <View style={styles.emptyState}>
-                <Feather name="users" size={40} color={Colors.light.textTertiary} />
-                <Text style={styles.emptyText}>No clients found</Text>
+              <View style={s.emptyState}>
+                <Feather name="users" size={40} color={colors.textTertiary} />
+                <Text style={s.emptyText}>No clients found</Text>
               </View>
             }
-            contentContainerStyle={filtered.length === 0 ? styles.emptyContainer : undefined}
+            contentContainerStyle={filtered.length === 0 ? s.emptyContainer : undefined}
           />
         </View>
       </Modal>
@@ -133,123 +136,25 @@ export default function ClientSelector({ clients, selectedClient, onSelect }: Cl
   );
 }
 
-const styles = StyleSheet.create({
-  selector: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: Colors.light.surface,
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
-  },
-  selectorContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    flex: 1,
-  },
-  selectorText: {
-    fontSize: 16,
-    fontFamily: "Inter_500Medium",
-    color: Colors.light.text,
-    flex: 1,
-  },
-  selectorPlaceholder: {
-    color: Colors.light.textTertiary,
-  },
-  modalContainer: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.light.borderLight,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.text,
-  },
-  searchContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.light.surfaceSecondary,
-    marginHorizontal: 20,
-    marginVertical: 12,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    gap: 8,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 16,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.text,
-    paddingVertical: 12,
-  },
-  clientRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    gap: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.light.borderLight,
-  },
-  clientRowSelected: {
-    backgroundColor: Colors.light.primaryLight,
-  },
-  clientAvatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.light.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  clientAvatarText: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.primary,
-  },
-  clientInfo: {
-    flex: 1,
-  },
-  clientName: {
-    fontSize: 16,
-    fontFamily: "Inter_500Medium",
-    color: Colors.light.text,
-  },
-  clientRate: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.textSecondary,
-    marginTop: 2,
-  },
-  emptyState: {
-    alignItems: "center",
-    gap: 12,
-    paddingTop: 40,
-  },
-  emptyText: {
-    fontSize: 15,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.textTertiary,
-  },
-  emptyContainer: {
-    flex: 1,
-  },
-});
+const createStyles = (colors: any) =>
+  StyleSheet.create({
+    selector: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 16, borderWidth: 1, borderColor: colors.border, shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 4, elevation: 1 },
+    selectorContent: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
+    selectorText: { fontSize: 16, fontFamily: "Inter_500Medium", color: colors.text, flex: 1 },
+    selectorPlaceholder: { color: colors.textTertiary },
+    modalContainer: { flex: 1, backgroundColor: colors.background },
+    modalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.borderLight },
+    modalTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: colors.text },
+    searchContainer: { flexDirection: "row", alignItems: "center", backgroundColor: colors.surfaceSecondary, marginHorizontal: 20, marginVertical: 12, borderRadius: 12, paddingHorizontal: 12, gap: 8 },
+    searchInput: { flex: 1, fontSize: 16, fontFamily: "Inter_400Regular", color: colors.text, paddingVertical: 12 },
+    clientRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingVertical: 14, gap: 14, borderBottomWidth: 1, borderBottomColor: colors.borderLight },
+    clientRowSelected: { backgroundColor: colors.primaryLight },
+    clientAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryLight, alignItems: "center", justifyContent: "center" },
+    clientAvatarText: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: colors.primary },
+    clientInfo: { flex: 1 },
+    clientName: { fontSize: 16, fontFamily: "Inter_500Medium", color: colors.text },
+    clientRate: { fontSize: 13, fontFamily: "Inter_400Regular", color: colors.textSecondary, marginTop: 2 },
+    emptyState: { alignItems: "center", gap: 12, paddingTop: 40 },
+    emptyText: { fontSize: 15, fontFamily: "Inter_400Regular", color: colors.textTertiary },
+    emptyContainer: { flex: 1 },
+  });

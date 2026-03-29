@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -13,7 +13,7 @@ import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/contexts/ThemeContext";
 import { useTimer } from "@/contexts/TimerContext";
 import { useClients } from "@/contexts/ClientsContext";
 import { formatElapsedSeconds, calculateTotalAmount } from "@/lib/billing";
@@ -22,6 +22,7 @@ import NotesModal, { type NotesSubmitData } from "@/components/NotesModal";
 export default function TimerScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const {
     timerState,
     selectClient,
@@ -141,42 +142,44 @@ export default function TimerScreen() {
 
   const webTopPadding = Platform.OS === "web" ? 67 : 0;
 
-  const statusColor = timerState.isPaused ? Colors.light.warning : Colors.light.success;
+  const statusColor = timerState.isPaused ? colors.warning : colors.success;
   const statusLabel = timerState.isPaused ? "Paused" : "Running";
-  const ringBorderColor = timerState.isPaused ? Colors.light.warning : Colors.light.primary;
+  const ringBorderColor = timerState.isPaused ? colors.warning : colors.primary;
+
+  const s = useMemo(() => createStyles(colors), [colors]);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + webTopPadding }]}>
-      <View style={styles.header}>
+    <View style={[s.container, { paddingTop: insets.top + webTopPadding }]}>
+      <View style={s.header}>
         <TouchableOpacity onPress={handleCancel} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Feather name="arrow-left" size={24} color={Colors.light.text} />
+          <Feather name="arrow-left" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Timer</Text>
+        <Text style={s.headerTitle}>Timer</Text>
         <View style={{ width: 24 }} />
       </View>
 
       {client != null ? (
         <TouchableOpacity
-          style={styles.clientBadge}
+          style={s.clientBadge}
           onPress={() => setShowClientSwitcher(true)}
           activeOpacity={0.7}
         >
-          <Feather name="user" size={16} color={Colors.light.primary} />
-          <Text style={styles.clientBadgeText}>{client.name}</Text>
-          <Feather name="chevron-down" size={14} color={Colors.light.primaryDark} />
+          <Feather name="user" size={16} color={colors.primary} />
+          <Text style={s.clientBadgeText}>{client.name}</Text>
+          <Feather name="chevron-down" size={14} color={colors.primaryDark} />
         </TouchableOpacity>
       ) : null}
 
-      <View style={styles.timerSection}>
-        <View style={[styles.timerRing, { borderColor: ringBorderColor }]}>
-          <Text style={styles.timerText}>{formatElapsedSeconds(timerState.elapsedSeconds)}</Text>
-          <View style={styles.statusRow}>
-            <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-            <Text style={[styles.statusLabel, { color: statusColor }]}>{statusLabel}</Text>
+      <View style={s.timerSection}>
+        <View style={[s.timerRing, { borderColor: ringBorderColor }]}>
+          <Text style={s.timerText}>{formatElapsedSeconds(timerState.elapsedSeconds)}</Text>
+          <View style={s.statusRow}>
+            <View style={[s.statusDot, { backgroundColor: statusColor }]} />
+            <Text style={[s.statusLabel, { color: statusColor }]}>{statusLabel}</Text>
           </View>
         </View>
         {timerState.startTime != null ? (
-          <Text style={styles.startedAt}>
+          <Text style={s.startedAt}>
             Started at{" "}
             {new Date(timerState.startTime).toLocaleTimeString("en-US", {
               hour: "2-digit",
@@ -186,55 +189,55 @@ export default function TimerScreen() {
           </Text>
         ) : null}
         {timerState.pauses.length > 0 ? (
-          <Text style={styles.pauseCount}>
+          <Text style={s.pauseCount}>
             {timerState.pauses.length} pause{timerState.pauses.length !== 1 ? "s" : ""}
           </Text>
         ) : null}
       </View>
 
-      <View style={[styles.buttonsSection, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 20) }]}>
+      <View style={[s.buttonsSection, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 20) }]}>
         {timerState.isPaused ? (
-          <TouchableOpacity style={styles.resumeButton} onPress={handleResume} activeOpacity={0.8} testID="resume-timer-btn">
+          <TouchableOpacity style={s.resumeButton} onPress={handleResume} activeOpacity={0.8} testID="resume-timer-btn">
             <Feather name="play" size={22} color="#fff" />
-            <Text style={styles.resumeButtonText}>Resume</Text>
+            <Text style={s.resumeButtonText}>Resume</Text>
           </TouchableOpacity>
         ) : (
-          <TouchableOpacity style={styles.pauseButton} onPress={handlePause} activeOpacity={0.8} testID="pause-timer-btn">
-            <Feather name="pause" size={22} color={Colors.light.warning} />
-            <Text style={styles.pauseButtonText}>Pause</Text>
+          <TouchableOpacity style={s.pauseButton} onPress={handlePause} activeOpacity={0.8} testID="pause-timer-btn">
+            <Feather name="pause" size={22} color={colors.warning} />
+            <Text style={s.pauseButtonText}>Pause</Text>
           </TouchableOpacity>
         )}
 
-        <TouchableOpacity style={styles.stopButton} onPress={handleStop} activeOpacity={0.8} testID="stop-timer-btn">
+        <TouchableOpacity style={s.stopButton} onPress={handleStop} activeOpacity={0.8} testID="stop-timer-btn">
           <Feather name="square" size={22} color="#fff" />
-          <Text style={styles.stopButtonText}>Stop & Save</Text>
+          <Text style={s.stopButtonText}>Stop & Save</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.cancelTimerButton} onPress={handleCancel} activeOpacity={0.8} testID="cancel-timer-btn">
-          <Feather name="x" size={22} color={Colors.light.error} />
-          <Text style={styles.cancelTimerText}>Cancel</Text>
+        <TouchableOpacity style={s.cancelTimerButton} onPress={handleCancel} activeOpacity={0.8} testID="cancel-timer-btn">
+          <Feather name="x" size={22} color={colors.error} />
+          <Text style={s.cancelTimerText}>Cancel</Text>
         </TouchableOpacity>
       </View>
 
       <Modal visible={showPauseReasonModal} animationType="fade" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={styles.pauseModal}>
-            <Text style={styles.pauseModalTitle}>Pause Timer</Text>
-            <Text style={styles.pauseModalSubtitle}>Reason (optional)</Text>
+        <View style={s.modalOverlay}>
+          <View style={s.pauseModal}>
+            <Text style={s.pauseModalTitle}>Pause Timer</Text>
+            <Text style={s.pauseModalSubtitle}>Reason (optional)</Text>
             <TextInput
-              style={styles.pauseInput}
+              style={s.pauseInput}
               value={pauseReason}
               onChangeText={setPauseReason}
               placeholder="e.g. Break, Phone call..."
-              placeholderTextColor={Colors.light.textTertiary}
+              placeholderTextColor={colors.textTertiary}
               autoFocus
             />
-            <View style={styles.pauseModalButtons}>
-              <TouchableOpacity style={styles.pauseSkipBtn} onPress={skipReasonAndPause} activeOpacity={0.8}>
-                <Text style={styles.pauseSkipText}>Skip</Text>
+            <View style={s.pauseModalButtons}>
+              <TouchableOpacity style={s.pauseSkipBtn} onPress={skipReasonAndPause} activeOpacity={0.8}>
+                <Text style={s.pauseSkipText}>Skip</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.pauseConfirmBtn} onPress={confirmPause} activeOpacity={0.8}>
-                <Text style={styles.pauseConfirmText}>Pause</Text>
+              <TouchableOpacity style={s.pauseConfirmBtn} onPress={confirmPause} activeOpacity={0.8}>
+                <Text style={s.pauseConfirmText}>Pause</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -242,34 +245,34 @@ export default function TimerScreen() {
       </Modal>
 
       <Modal visible={showClientSwitcher} animationType="slide" presentationStyle="pageSheet">
-        <View style={[styles.container, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
-          <View style={styles.switchHeader}>
+        <View style={[s.container, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
+          <View style={s.switchHeader}>
             <TouchableOpacity onPress={() => setShowClientSwitcher(false)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-              <Feather name="arrow-left" size={24} color={Colors.light.text} />
+              <Feather name="arrow-left" size={24} color={colors.text} />
             </TouchableOpacity>
-            <Text style={styles.headerTitle}>Switch Client</Text>
+            <Text style={s.headerTitle}>Switch Client</Text>
             <View style={{ width: 24 }} />
           </View>
-          <View style={styles.switchList}>
+          <View style={s.switchList}>
             {clients.map((c) => {
               const isActive = c.id === client?.id;
               return (
                 <TouchableOpacity
                   key={c.id}
-                  style={[styles.switchItem, isActive && styles.switchItemActive]}
+                  style={[s.switchItem, isActive && s.switchItemActive]}
                   onPress={() => handleSwitchClient(c)}
                   activeOpacity={0.7}
                 >
-                  <View style={[styles.switchAvatar, isActive && styles.switchAvatarActive]}>
-                    <Text style={[styles.switchAvatarText, isActive && styles.switchAvatarTextActive]}>
+                  <View style={[s.switchAvatar, isActive && s.switchAvatarActive]}>
+                    <Text style={[s.switchAvatarText, isActive && s.switchAvatarTextActive]}>
                       {c.name.charAt(0)}
                     </Text>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.switchName, isActive && styles.switchNameActive]}>{c.name}</Text>
-                    <Text style={styles.switchRate}>${c.hourly_rate.toFixed(2)}/hr</Text>
+                    <Text style={[s.switchName, isActive && s.switchNameActive]}>{c.name}</Text>
+                    <Text style={s.switchRate}>${c.hourly_rate.toFixed(2)}/hr</Text>
                   </View>
-                  {isActive ? <Feather name="check-circle" size={20} color={Colors.light.primary} /> : null}
+                  {isActive ? <Feather name="check-circle" size={20} color={colors.primary} /> : null}
                 </TouchableOpacity>
               );
             })}
@@ -297,285 +300,286 @@ export default function TimerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.text,
-  },
-  clientBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "center",
-    backgroundColor: Colors.light.primaryLight,
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    gap: 8,
-  },
-  clientBadgeText: {
-    fontSize: 15,
-    fontFamily: "Inter_500Medium",
-    color: Colors.light.primaryDark,
-  },
-  timerSection: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
-  },
-  timerRing: {
-    width: 260,
-    height: 260,
-    borderRadius: 130,
-    borderWidth: 4,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: Colors.light.surface,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 4,
-  },
-  timerText: {
-    fontSize: 48,
-    fontFamily: "Inter_700Bold",
-    color: Colors.light.text,
-    letterSpacing: -1,
-  },
-  statusRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginTop: 10,
-  },
-  statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  statusLabel: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-  },
-  startedAt: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.textSecondary,
-  },
-  pauseCount: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.textTertiary,
-  },
-  buttonsSection: {
-    paddingHorizontal: 20,
-    gap: 10,
-  },
-  pauseButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: Colors.light.warningLight,
-    borderRadius: 16,
-    paddingVertical: 18,
-    gap: 10,
-    borderWidth: 1,
-    borderColor: Colors.light.warning + "40",
-  },
-  pauseButtonText: {
-    fontSize: 17,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.warning,
-  },
-  resumeButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: Colors.light.success,
-    borderRadius: 16,
-    paddingVertical: 18,
-    gap: 10,
-    shadowColor: Colors.light.success,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  resumeButtonText: {
-    fontSize: 17,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
-  },
-  stopButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: Colors.light.primary,
-    borderRadius: 16,
-    paddingVertical: 18,
-    gap: 10,
-    shadowColor: Colors.light.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  stopButtonText: {
-    fontSize: 17,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
-  },
-  cancelTimerButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: Colors.light.errorLight,
-    borderRadius: 16,
-    paddingVertical: 16,
-    gap: 10,
-  },
-  cancelTimerText: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.error,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: Colors.light.overlay,
-    justifyContent: "center",
-    paddingHorizontal: 30,
-  },
-  pauseModal: {
-    backgroundColor: Colors.light.surface,
-    borderRadius: 20,
-    padding: 24,
-    gap: 14,
-  },
-  pauseModalTitle: {
-    fontSize: 20,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.text,
-    textAlign: "center",
-  },
-  pauseModalSubtitle: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.textSecondary,
-  },
-  pauseInput: {
-    backgroundColor: Colors.light.surfaceSecondary,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 16,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.text,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-  },
-  pauseModalButtons: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 4,
-  },
-  pauseSkipBtn: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 14,
-    borderRadius: 12,
-    backgroundColor: Colors.light.surfaceSecondary,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-  },
-  pauseSkipText: {
-    fontSize: 16,
-    fontFamily: "Inter_500Medium",
-    color: Colors.light.textSecondary,
-  },
-  pauseConfirmBtn: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 14,
-    borderRadius: 12,
-    backgroundColor: Colors.light.warning,
-  },
-  pauseConfirmText: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
-  },
-  switchHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.light.borderLight,
-  },
-  switchList: {
-    padding: 16,
-    gap: 8,
-  },
-  switchItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.light.surface,
-    borderRadius: 14,
-    padding: 14,
-    gap: 12,
-    borderWidth: 1,
-    borderColor: Colors.light.borderLight,
-  },
-  switchItemActive: {
-    borderColor: Colors.light.primary,
-    backgroundColor: Colors.light.primaryLight,
-  },
-  switchAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: Colors.light.surfaceSecondary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  switchAvatarActive: {
-    backgroundColor: Colors.light.primary,
-  },
-  switchAvatarText: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.textSecondary,
-  },
-  switchAvatarTextActive: {
-    color: "#fff",
-  },
-  switchName: {
-    fontSize: 16,
-    fontFamily: "Inter_500Medium",
-    color: Colors.light.text,
-  },
-  switchNameActive: {
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.primaryDark,
-  },
-  switchRate: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.textSecondary,
-    marginTop: 2,
-  },
-});
+const createStyles = (colors: any) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+    },
+    headerTitle: {
+      fontSize: 18,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.text,
+    },
+    clientBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "center",
+      backgroundColor: colors.primaryLight,
+      borderRadius: 20,
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      gap: 8,
+    },
+    clientBadgeText: {
+      fontSize: 15,
+      fontFamily: "Inter_500Medium",
+      color: colors.primaryDark,
+    },
+    timerSection: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 12,
+    },
+    timerRing: {
+      width: 260,
+      height: 260,
+      borderRadius: 130,
+      borderWidth: 4,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surface,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.08,
+      shadowRadius: 20,
+      elevation: 4,
+    },
+    timerText: {
+      fontSize: 48,
+      fontFamily: "Inter_700Bold",
+      color: colors.text,
+      letterSpacing: -1,
+    },
+    statusRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginTop: 10,
+    },
+    statusDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+    },
+    statusLabel: {
+      fontSize: 13,
+      fontFamily: "Inter_500Medium",
+    },
+    startedAt: {
+      fontSize: 14,
+      fontFamily: "Inter_400Regular",
+      color: colors.textSecondary,
+    },
+    pauseCount: {
+      fontSize: 13,
+      fontFamily: "Inter_400Regular",
+      color: colors.textTertiary,
+    },
+    buttonsSection: {
+      paddingHorizontal: 20,
+      gap: 10,
+    },
+    pauseButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.warningLight,
+      borderRadius: 16,
+      paddingVertical: 18,
+      gap: 10,
+      borderWidth: 1,
+      borderColor: colors.warning + "40",
+    },
+    pauseButtonText: {
+      fontSize: 17,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.warning,
+    },
+    resumeButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.success,
+      borderRadius: 16,
+      paddingVertical: 18,
+      gap: 10,
+      shadowColor: colors.success,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+    resumeButtonText: {
+      fontSize: 17,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
+    },
+    stopButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.primary,
+      borderRadius: 16,
+      paddingVertical: 18,
+      gap: 10,
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+    stopButtonText: {
+      fontSize: 17,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
+    },
+    cancelTimerButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.errorLight,
+      borderRadius: 16,
+      paddingVertical: 16,
+      gap: 10,
+    },
+    cancelTimerText: {
+      fontSize: 16,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.error,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: colors.overlay,
+      justifyContent: "center",
+      paddingHorizontal: 30,
+    },
+    pauseModal: {
+      backgroundColor: colors.surface,
+      borderRadius: 20,
+      padding: 24,
+      gap: 14,
+    },
+    pauseModalTitle: {
+      fontSize: 20,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.text,
+      textAlign: "center",
+    },
+    pauseModalSubtitle: {
+      fontSize: 14,
+      fontFamily: "Inter_400Regular",
+      color: colors.textSecondary,
+    },
+    pauseInput: {
+      backgroundColor: colors.surfaceSecondary,
+      borderRadius: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      fontSize: 16,
+      fontFamily: "Inter_400Regular",
+      color: colors.text,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    pauseModalButtons: {
+      flexDirection: "row",
+      gap: 10,
+      marginTop: 4,
+    },
+    pauseSkipBtn: {
+      flex: 1,
+      alignItems: "center",
+      paddingVertical: 14,
+      borderRadius: 12,
+      backgroundColor: colors.surfaceSecondary,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    pauseSkipText: {
+      fontSize: 16,
+      fontFamily: "Inter_500Medium",
+      color: colors.textSecondary,
+    },
+    pauseConfirmBtn: {
+      flex: 1,
+      alignItems: "center",
+      paddingVertical: 14,
+      borderRadius: 12,
+      backgroundColor: colors.warning,
+    },
+    pauseConfirmText: {
+      fontSize: 16,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
+    },
+    switchHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.borderLight,
+    },
+    switchList: {
+      padding: 16,
+      gap: 8,
+    },
+    switchItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.surface,
+      borderRadius: 14,
+      padding: 14,
+      gap: 12,
+      borderWidth: 1,
+      borderColor: colors.borderLight,
+    },
+    switchItemActive: {
+      borderColor: colors.primary,
+      backgroundColor: colors.primaryLight,
+    },
+    switchAvatar: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.surfaceSecondary,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    switchAvatarActive: {
+      backgroundColor: colors.primary,
+    },
+    switchAvatarText: {
+      fontSize: 16,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.textSecondary,
+    },
+    switchAvatarTextActive: {
+      color: "#fff",
+    },
+    switchName: {
+      fontSize: 16,
+      fontFamily: "Inter_500Medium",
+      color: colors.text,
+    },
+    switchNameActive: {
+      fontFamily: "Inter_600SemiBold",
+      color: colors.primaryDark,
+    },
+    switchRate: {
+      fontSize: 13,
+      fontFamily: "Inter_400Regular",
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+  });

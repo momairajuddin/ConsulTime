@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Platform, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/contexts/ThemeContext";
 import ClientSelector from "@/components/ClientSelector";
 import ManualTimeModal from "@/components/ManualTimeModal";
 import NotesModal, { type NotesSubmitData } from "@/components/NotesModal";
@@ -20,6 +20,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const { timerState, selectClient, startTimer, addTimeEntry, predefinedNotes } = useTimer();
   const { clients } = useClients();
+  const { colors } = useTheme();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [showManualModal, setShowManualModal] = useState(false);
   const [manualData, setManualData] = useState<{
@@ -47,7 +48,6 @@ export default function HomeScreen() {
     return date.toLocaleTimeString("en-US", {
       hour: "2-digit",
       minute: "2-digit",
-      second: "2-digit",
       hour12: true,
     });
   };
@@ -118,15 +118,17 @@ export default function HomeScreen() {
   const webTopPadding = Platform.OS === "web" ? 67 : 0;
   const client = timerState.selectedClient;
 
+  const s = useMemo(() => createStyles(colors), [colors]);
+
   return (
-    <View style={[styles.container, { paddingTop: webTopPadding }]}>
-      <View style={styles.dateTimeSection}>
-        <Text style={styles.dateText}>{formatDate(currentTime)}</Text>
-        <Text style={styles.timeText}>{formatTime(currentTime)}</Text>
+    <View style={[s.container, { paddingTop: webTopPadding }]}>
+      <View style={s.dateTimeSection}>
+        <Text style={s.dateText}>{formatDate(currentTime)}</Text>
+        <Text style={s.timeText}>{formatTime(currentTime)}</Text>
       </View>
 
-      <View style={styles.selectorSection}>
-        <Text style={styles.sectionLabel}>Client</Text>
+      <View style={s.selectorSection}>
+        <Text style={s.sectionLabel}>Client</Text>
         <ClientSelector
           clients={clients}
           selectedClient={client}
@@ -135,51 +137,51 @@ export default function HomeScreen() {
       </View>
 
       {client != null ? (
-        <View style={styles.clientInfoCard}>
-          <View style={styles.clientInfoRow}>
-            <Feather name="dollar-sign" size={16} color={Colors.light.primary} />
-            <Text style={styles.clientInfoText}>
+        <View style={s.clientInfoCard}>
+          <View style={s.clientInfoRow}>
+            <Feather name="dollar-sign" size={16} color={colors.primary} />
+            <Text style={s.clientInfoText}>
               ${client.hourly_rate?.toFixed(2) ?? "0.00"}/hr
             </Text>
           </View>
           {client.address ? (
-            <View style={styles.clientInfoRow}>
-              <Feather name="map-pin" size={16} color={Colors.light.textSecondary} />
-              <Text style={styles.clientInfoSubtext}>{client.address}</Text>
+            <View style={s.clientInfoRow}>
+              <Feather name="map-pin" size={16} color={colors.textSecondary} />
+              <Text style={s.clientInfoSubtext}>{client.address}</Text>
             </View>
           ) : null}
         </View>
       ) : null}
 
-      <View style={styles.buttonsSection}>
+      <View style={s.buttonsSection}>
         <TouchableOpacity
-          style={[styles.button, styles.startButton]}
+          style={[s.button, s.startButton]}
           onPress={handleStartTimer}
           activeOpacity={0.8}
           testID="start-timer-btn"
         >
           <Feather name="play" size={22} color="#fff" />
-          <Text style={styles.startButtonText}>Start Timer</Text>
+          <Text style={s.startButtonText}>Start Timer</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.button, styles.specifyButton]}
+          style={[s.button, s.specifyButton]}
           onPress={handleSpecifyTime}
           activeOpacity={0.8}
           testID="specify-time-btn"
         >
-          <Feather name="clock" size={22} color={Colors.light.primary} />
-          <Text style={styles.specifyButtonText}>Specify Time</Text>
+          <Feather name="clock" size={22} color={colors.primary} />
+          <Text style={s.specifyButtonText}>Specify Time</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.button, styles.cancelButton]}
+          style={[s.button, s.cancelButton]}
           onPress={handleCancel}
           activeOpacity={0.8}
           testID="cancel-btn"
         >
-          <Feather name="x" size={22} color={Colors.light.cancel} />
-          <Text style={styles.cancelButtonText}>Cancel</Text>
+          <Feather name="x" size={22} color={colors.cancel} />
+          <Text style={s.cancelButtonText}>Cancel</Text>
         </TouchableOpacity>
       </View>
 
@@ -209,111 +211,112 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-    paddingHorizontal: 20,
-  },
-  dateTimeSection: {
-    alignItems: "center",
-    paddingTop: 24,
-    paddingBottom: 28,
-  },
-  dateText: {
-    fontSize: 15,
-    fontFamily: "Inter_500Medium",
-    color: Colors.light.textSecondary,
-    marginBottom: 4,
-  },
-  timeText: {
-    fontSize: 40,
-    fontFamily: "Inter_700Bold",
-    color: Colors.light.text,
-    letterSpacing: -1,
-  },
-  selectorSection: {
-    gap: 8,
-    marginBottom: 12,
-  },
-  sectionLabel: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-    color: Colors.light.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginLeft: 4,
-  },
-  clientInfoCard: {
-    backgroundColor: Colors.light.surface,
-    borderRadius: 14,
-    padding: 14,
-    gap: 8,
-    borderWidth: 1,
-    borderColor: Colors.light.borderLight,
-    marginBottom: 8,
-  },
-  clientInfoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  clientInfoText: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.primary,
-  },
-  clientInfoSubtext: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.textSecondary,
-    flex: 1,
-  },
-  buttonsSection: {
-    flex: 1,
-    justifyContent: "center",
-    gap: 14,
-    paddingBottom: 40,
-  },
-  button: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 16,
-    paddingVertical: 20,
-    gap: 10,
-  },
-  startButton: {
-    backgroundColor: Colors.light.primary,
-    shadowColor: Colors.light.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  startButtonText: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
-  },
-  specifyButton: {
-    backgroundColor: Colors.light.primaryLight,
-    borderWidth: 1,
-    borderColor: Colors.light.primary + "30",
-  },
-  specifyButtonText: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.primary,
-  },
-  cancelButton: {
-    backgroundColor: Colors.light.surfaceSecondary,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-  },
-  cancelButtonText: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.cancel,
-  },
-});
+const createStyles = (colors: any) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+      paddingHorizontal: 20,
+    },
+    dateTimeSection: {
+      alignItems: "center",
+      paddingTop: 24,
+      paddingBottom: 28,
+    },
+    dateText: {
+      fontSize: 16,
+      fontFamily: "Inter_500Medium",
+      color: colors.textSecondary,
+      marginBottom: 4,
+    },
+    timeText: {
+      fontSize: 48,
+      fontFamily: "Inter_700Bold",
+      color: colors.text,
+      letterSpacing: -1,
+    },
+    selectorSection: {
+      gap: 8,
+      marginBottom: 12,
+    },
+    sectionLabel: {
+      fontSize: 13,
+      fontFamily: "Inter_500Medium",
+      color: colors.textSecondary,
+      textTransform: "uppercase",
+      letterSpacing: 0.5,
+      marginLeft: 4,
+    },
+    clientInfoCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 14,
+      padding: 14,
+      gap: 8,
+      borderWidth: 1,
+      borderColor: colors.borderLight,
+      marginBottom: 8,
+    },
+    clientInfoRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    clientInfoText: {
+      fontSize: 15,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.primary,
+    },
+    clientInfoSubtext: {
+      fontSize: 14,
+      fontFamily: "Inter_400Regular",
+      color: colors.textSecondary,
+      flex: 1,
+    },
+    buttonsSection: {
+      flex: 1,
+      justifyContent: "center",
+      gap: 14,
+      paddingBottom: 40,
+    },
+    button: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: 16,
+      paddingVertical: 20,
+      gap: 10,
+    },
+    startButton: {
+      backgroundColor: colors.primary,
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+    startButtonText: {
+      fontSize: 18,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
+    },
+    specifyButton: {
+      backgroundColor: colors.primaryLight,
+      borderWidth: 1,
+      borderColor: colors.primary + "30",
+    },
+    specifyButtonText: {
+      fontSize: 18,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.primary,
+    },
+    cancelButton: {
+      backgroundColor: colors.surfaceSecondary,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    cancelButtonText: {
+      fontSize: 18,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.cancel,
+    },
+  });

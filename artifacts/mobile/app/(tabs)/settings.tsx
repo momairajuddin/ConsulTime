@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -13,13 +13,14 @@ import {
   Linking,
   Share,
   ActivityIndicator,
+  Switch,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/contexts/ThemeContext";
 import { useLocation } from "@/contexts/LocationContext";
 import { useClients } from "@/contexts/ClientsContext";
 import { useTimer } from "@/contexts/TimerContext";
@@ -32,6 +33,7 @@ type SubScreen = null | "clients" | "services" | "notes";
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const webTopPadding = Platform.OS === "web" ? 67 : 0;
+  const { colors, isDark, toggleTheme } = useTheme();
   const { hasPermission, isMonitoring, requestPermission } = useLocation();
   const { clients, addClient, updateClient, deleteClient } = useClients();
   const { timeEntries, predefinedNotes, addPredefinedNote, deletePredefinedNote } = useTimer();
@@ -54,6 +56,8 @@ export default function SettingsScreen() {
   const [serviceRate, setServiceRate] = useState("");
 
   const [newNote, setNewNote] = useState("");
+
+  const s = useMemo(() => createStyles(colors), [colors]);
 
   const handleLocationToggle = async () => {
     if (hasPermission) {
@@ -233,26 +237,27 @@ export default function SettingsScreen() {
           title="Manage Clients"
           onBack={() => setActiveSubScreen(null)}
           onAdd={() => { resetClientForm(); setShowAddModal(true); }}
-          insets={insets}
+          colors={colors}
+          s={s}
         >
           <FlatList
             data={clients}
             keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.subListContent}
+            contentContainerStyle={s.subListContent}
             renderItem={({ item }) => (
-              <View style={styles.manageCard}>
-                <View style={styles.manageCardAvatar}>
-                  <Text style={styles.manageCardAvatarText}>{item.name.charAt(0)}</Text>
+              <View style={s.manageCard}>
+                <View style={s.manageCardAvatar}>
+                  <Text style={s.manageCardAvatarText}>{item.name.charAt(0)}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.manageCardTitle}>{item.name}</Text>
-                  <Text style={styles.manageCardSub}>${item.hourly_rate.toFixed(2)}/hr</Text>
-                  {item.address ? <Text style={styles.manageCardSub}>{item.address}</Text> : null}
-                  {item.phone ? <Text style={styles.manageCardSub}>{item.phone}</Text> : null}
+                  <Text style={s.manageCardTitle}>{item.name}</Text>
+                  <Text style={s.manageCardSub}>${item.hourly_rate.toFixed(2)}/hr</Text>
+                  {item.address ? <Text style={s.manageCardSub}>{item.address}</Text> : null}
+                  {item.phone ? <Text style={s.manageCardSub}>{item.phone}</Text> : null}
                 </View>
-                <View style={styles.manageCardActions}>
-                  <TouchableOpacity onPress={() => handleEditClient(item)} style={styles.actionBtn}>
-                    <Feather name="edit-2" size={16} color={Colors.light.primary} />
+                <View style={s.manageCardActions}>
+                  <TouchableOpacity onPress={() => handleEditClient(item)} style={s.actionBtn}>
+                    <Feather name="edit-2" size={16} color={colors.primary} />
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => {
@@ -261,17 +266,17 @@ export default function SettingsScreen() {
                         { text: "Delete", style: "destructive", onPress: () => deleteClient(item.id) },
                       ]);
                     }}
-                    style={styles.actionBtn}
+                    style={s.actionBtn}
                   >
-                    <Feather name="trash-2" size={16} color={Colors.light.error} />
+                    <Feather name="trash-2" size={16} color={colors.error} />
                   </TouchableOpacity>
                 </View>
               </View>
             )}
             ListEmptyComponent={
-              <View style={styles.subEmpty}>
-                <Feather name="users" size={40} color={Colors.light.textTertiary} />
-                <Text style={styles.subEmptyText}>No clients yet</Text>
+              <View style={s.subEmpty}>
+                <Feather name="users" size={40} color={colors.textTertiary} />
+                <Text style={s.subEmptyText}>No clients yet</Text>
               </View>
             }
           />
@@ -285,20 +290,21 @@ export default function SettingsScreen() {
           title="Onsite Services"
           onBack={() => setActiveSubScreen(null)}
           onAdd={() => { setServiceName(""); setServiceRate(""); setShowAddModal(true); }}
-          insets={insets}
+          colors={colors}
+          s={s}
         >
           <FlatList
             data={services}
             keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.subListContent}
+            contentContainerStyle={s.subListContent}
             renderItem={({ item }) => (
-              <View style={styles.manageCard}>
-                <View style={[styles.manageCardAvatar, { backgroundColor: Colors.light.warningLight }]}>
-                  <Feather name="briefcase" size={16} color={Colors.light.warning} />
+              <View style={s.manageCard}>
+                <View style={[s.manageCardAvatar, { backgroundColor: colors.warningLight }]}>
+                  <Feather name="briefcase" size={16} color={colors.warning} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.manageCardTitle}>{item.name}</Text>
-                  <Text style={styles.manageCardSub}>${item.default_rate.toFixed(2)}/hr</Text>
+                  <Text style={s.manageCardTitle}>{item.name}</Text>
+                  <Text style={s.manageCardSub}>${item.default_rate.toFixed(2)}/hr</Text>
                 </View>
                 <TouchableOpacity
                   onPress={() => {
@@ -307,16 +313,16 @@ export default function SettingsScreen() {
                       { text: "Delete", style: "destructive", onPress: () => deleteService(item.id) },
                     ]);
                   }}
-                  style={styles.actionBtn}
+                  style={s.actionBtn}
                 >
-                  <Feather name="trash-2" size={16} color={Colors.light.error} />
+                  <Feather name="trash-2" size={16} color={colors.error} />
                 </TouchableOpacity>
               </View>
             )}
             ListEmptyComponent={
-              <View style={styles.subEmpty}>
-                <Feather name="briefcase" size={40} color={Colors.light.textTertiary} />
-                <Text style={styles.subEmptyText}>No services yet</Text>
+              <View style={s.subEmpty}>
+                <Feather name="briefcase" size={40} color={colors.textTertiary} />
+                <Text style={s.subEmptyText}>No services yet</Text>
               </View>
             }
           />
@@ -330,18 +336,19 @@ export default function SettingsScreen() {
           title="Predefined Notes"
           onBack={() => setActiveSubScreen(null)}
           onAdd={() => { setNewNote(""); setShowAddModal(true); }}
-          insets={insets}
+          colors={colors}
+          s={s}
         >
           <FlatList
             data={predefinedNotes}
             keyExtractor={(item) => item}
-            contentContainerStyle={styles.subListContent}
+            contentContainerStyle={s.subListContent}
             renderItem={({ item }) => (
-              <View style={styles.manageCard}>
-                <View style={[styles.manageCardAvatar, { backgroundColor: Colors.light.successLight }]}>
-                  <Feather name="message-square" size={16} color={Colors.light.success} />
+              <View style={s.manageCard}>
+                <View style={[s.manageCardAvatar, { backgroundColor: colors.successLight }]}>
+                  <Feather name="message-square" size={16} color={colors.success} />
                 </View>
-                <Text style={[styles.manageCardTitle, { flex: 1 }]}>{item}</Text>
+                <Text style={[s.manageCardTitle, { flex: 1 }]}>{item}</Text>
                 <TouchableOpacity
                   onPress={() => {
                     Alert.alert("Delete", `Remove "${item}"?`, [
@@ -349,16 +356,16 @@ export default function SettingsScreen() {
                       { text: "Delete", style: "destructive", onPress: () => deletePredefinedNote(item) },
                     ]);
                   }}
-                  style={styles.actionBtn}
+                  style={s.actionBtn}
                 >
-                  <Feather name="trash-2" size={16} color={Colors.light.error} />
+                  <Feather name="trash-2" size={16} color={colors.error} />
                 </TouchableOpacity>
               </View>
             )}
             ListEmptyComponent={
-              <View style={styles.subEmpty}>
-                <Feather name="message-square" size={40} color={Colors.light.textTertiary} />
-                <Text style={styles.subEmptyText}>No predefined notes</Text>
+              <View style={s.subEmpty}>
+                <Feather name="message-square" size={40} color={colors.textTertiary} />
+                <Text style={s.subEmptyText}>No predefined notes</Text>
               </View>
             }
           />
@@ -372,49 +379,49 @@ export default function SettingsScreen() {
   const renderAddModal = () => {
     if (activeSubScreen === "clients") {
       return (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.addForm} keyboardShouldPersistTaps="handled">
-          <FormField label="Name *" value={clientName} onChange={setClientName} placeholder="Client name" />
-          <FormField label="Address" value={clientAddress} onChange={setClientAddress} placeholder="Street address" />
-          <FormField label="Phone" value={clientPhone} onChange={setClientPhone} placeholder="Phone number" keyboardType="phone-pad" />
-          <FormField label="Hourly Rate ($)" value={clientRate} onChange={setClientRate} placeholder="0.00" keyboardType="decimal-pad" />
-          <View style={styles.formField}>
-            <Text style={styles.formLabel}>GPS Coordinates</Text>
-            <View style={styles.coordRow}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={s.addForm} keyboardShouldPersistTaps="handled">
+          <FormField label="Name *" value={clientName} onChange={setClientName} placeholder="Client name" colors={colors} s={s} />
+          <FormField label="Address" value={clientAddress} onChange={setClientAddress} placeholder="Street address" colors={colors} s={s} />
+          <FormField label="Phone" value={clientPhone} onChange={setClientPhone} placeholder="Phone number" keyboardType="phone-pad" colors={colors} s={s} />
+          <FormField label="Hourly Rate ($)" value={clientRate} onChange={setClientRate} placeholder="0.00" keyboardType="decimal-pad" colors={colors} s={s} />
+          <View style={s.formField}>
+            <Text style={s.formLabel}>GPS Coordinates</Text>
+            <View style={s.coordRow}>
               <TextInput
-                style={[styles.formInput, { flex: 1 }]}
+                style={[s.formInput, { flex: 1 }]}
                 value={clientLat}
                 onChangeText={setClientLat}
                 placeholder="Latitude"
-                placeholderTextColor={Colors.light.textTertiary}
+                placeholderTextColor={colors.textTertiary}
                 keyboardType="decimal-pad"
               />
               <TextInput
-                style={[styles.formInput, { flex: 1 }]}
+                style={[s.formInput, { flex: 1 }]}
                 value={clientLng}
                 onChangeText={setClientLng}
                 placeholder="Longitude"
-                placeholderTextColor={Colors.light.textTertiary}
+                placeholderTextColor={colors.textTertiary}
                 keyboardType="decimal-pad"
               />
             </View>
             <TouchableOpacity
-              style={styles.locationBtn}
+              style={s.locationBtn}
               onPress={handleUseCurrentLocation}
               disabled={fetchingLocation}
               activeOpacity={0.7}
             >
               {fetchingLocation ? (
-                <ActivityIndicator size="small" color={Colors.light.primary} />
+                <ActivityIndicator size="small" color={colors.primary} />
               ) : (
-                <Feather name="crosshair" size={16} color={Colors.light.primary} />
+                <Feather name="crosshair" size={16} color={colors.primary} />
               )}
-              <Text style={styles.locationBtnText}>
+              <Text style={s.locationBtnText}>
                 {fetchingLocation ? "Getting location..." : "Use current location"}
               </Text>
             </TouchableOpacity>
           </View>
-          <TouchableOpacity style={styles.submitBtn} onPress={handleSaveClient} activeOpacity={0.8}>
-            <Text style={styles.submitBtnText}>{editingClientId ? "Update Client" : "Add Client"}</Text>
+          <TouchableOpacity style={s.submitBtn} onPress={handleSaveClient} activeOpacity={0.8}>
+            <Text style={s.submitBtnText}>{editingClientId ? "Update Client" : "Add Client"}</Text>
           </TouchableOpacity>
         </ScrollView>
       );
@@ -422,11 +429,11 @@ export default function SettingsScreen() {
 
     if (activeSubScreen === "services") {
       return (
-        <View style={styles.addForm}>
-          <FormField label="Service Name *" value={serviceName} onChange={setServiceName} placeholder="e.g. Consultation" />
-          <FormField label="Default Rate ($)" value={serviceRate} onChange={setServiceRate} placeholder="0.00" keyboardType="decimal-pad" />
-          <TouchableOpacity style={styles.submitBtn} onPress={handleAddService} activeOpacity={0.8}>
-            <Text style={styles.submitBtnText}>Add Service</Text>
+        <View style={s.addForm}>
+          <FormField label="Service Name *" value={serviceName} onChange={setServiceName} placeholder="e.g. Consultation" colors={colors} s={s} />
+          <FormField label="Default Rate ($)" value={serviceRate} onChange={setServiceRate} placeholder="0.00" keyboardType="decimal-pad" colors={colors} s={s} />
+          <TouchableOpacity style={s.submitBtn} onPress={handleAddService} activeOpacity={0.8}>
+            <Text style={s.submitBtnText}>Add Service</Text>
           </TouchableOpacity>
         </View>
       );
@@ -434,10 +441,10 @@ export default function SettingsScreen() {
 
     if (activeSubScreen === "notes") {
       return (
-        <View style={styles.addForm}>
-          <FormField label="Note Text *" value={newNote} onChange={setNewNote} placeholder="e.g. Follow-up required" />
-          <TouchableOpacity style={styles.submitBtn} onPress={handleAddNote} activeOpacity={0.8}>
-            <Text style={styles.submitBtnText}>Add Note</Text>
+        <View style={s.addForm}>
+          <FormField label="Note Text *" value={newNote} onChange={setNewNote} placeholder="e.g. Follow-up required" colors={colors} s={s} />
+          <TouchableOpacity style={s.submitBtn} onPress={handleAddNote} activeOpacity={0.8}>
+            <Text style={s.submitBtnText}>Add Note</Text>
           </TouchableOpacity>
         </View>
       );
@@ -448,15 +455,15 @@ export default function SettingsScreen() {
 
   if (activeSubScreen) {
     return (
-      <View style={[styles.container, { paddingTop: webTopPadding }]}>
+      <View style={[s.container, { paddingTop: webTopPadding }]}>
         {renderSubScreen()}
         <Modal visible={showAddModal} animationType="slide" presentationStyle="pageSheet">
-          <View style={[styles.container, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
-            <View style={styles.subHeader}>
+          <View style={[s.container, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
+            <View style={s.subHeader}>
               <TouchableOpacity onPress={() => { setShowAddModal(false); resetClientForm(); }}>
-                <Feather name="x" size={24} color={Colors.light.text} />
+                <Feather name="x" size={24} color={colors.text} />
               </TouchableOpacity>
-              <Text style={styles.subHeaderTitle}>
+              <Text style={s.subHeaderTitle}>
                 {activeSubScreen === "clients" ? (editingClientId ? "Edit Client" : "New Client") :
                  activeSubScreen === "services" ? "New Service" : "New Note"}
               </Text>
@@ -471,79 +478,110 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView
-      style={[styles.container, { paddingTop: webTopPadding }]}
-      contentContainerStyle={styles.scrollContent}
+      style={[s.container, { paddingTop: webTopPadding }]}
+      contentContainerStyle={s.scrollContent}
     >
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Management</Text>
+      <View style={s.section}>
+        <Text style={s.sectionTitle}>Management</Text>
         <SettingsRow
           icon="users"
           title="Manage Clients"
           subtitle={`${clients.length} client${clients.length !== 1 ? "s" : ""}`}
           onPress={() => setActiveSubScreen("clients")}
+          colors={colors}
+          s={s}
         />
         <SettingsRow
           icon="briefcase"
           title="Onsite Services"
           subtitle={`${services.length} service${services.length !== 1 ? "s" : ""}`}
           onPress={() => setActiveSubScreen("services")}
+          colors={colors}
+          s={s}
         />
         <SettingsRow
           icon="message-square"
           title="Predefined Notes"
           subtitle={`${predefinedNotes.length} quick note${predefinedNotes.length !== 1 ? "s" : ""}`}
           onPress={() => setActiveSubScreen("notes")}
+          colors={colors}
+          s={s}
         />
       </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Reports</Text>
+      <View style={s.section}>
+        <Text style={s.sectionTitle}>Reports</Text>
         <SettingsRow
           icon="file-text"
           title="Send Monthly Report"
           subtitle="Email last month's report as Excel"
           onPress={handleSendMonthlyReport}
           loading={sending}
+          colors={colors}
+          s={s}
         />
       </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>App</Text>
+      <View style={s.section}>
+        <Text style={s.sectionTitle}>App</Text>
+        <View style={s.settingsRow}>
+          <View style={s.iconContainer}>
+            <Feather name={isDark ? "moon" : "sun"} size={18} color={colors.primary} />
+          </View>
+          <View style={s.settingsContent}>
+            <Text style={s.settingsTitle}>Dark Mode</Text>
+            <Text style={s.settingsSubtitle}>{isDark ? "On" : "Off"}</Text>
+          </View>
+          <Switch
+            value={isDark}
+            onValueChange={toggleTheme}
+            trackColor={{ false: colors.border, true: colors.primary + "80" }}
+            thumbColor={isDark ? colors.primary : colors.surfaceSecondary}
+          />
+        </View>
         <SettingsRow
           icon="map-pin"
           title="Location Monitoring"
           subtitle={locationStatus}
           onPress={handleLocationToggle}
-          rightElement={hasPermission ? <View style={styles.activeDot} /> : undefined}
+          rightElement={hasPermission ? <View style={s.activeDot} /> : undefined}
+          colors={colors}
+          s={s}
         />
         <SettingsRow
           icon="share-2"
           title="Share App"
           subtitle="Tell others about Time Tracker"
           onPress={handleShareApp}
+          colors={colors}
+          s={s}
         />
         <SettingsRow
           icon="mail"
           title="Email Developer"
           subtitle="Send feedback or report a bug"
           onPress={handleEmailDeveloper}
+          colors={colors}
+          s={s}
         />
       </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Data</Text>
+      <View style={s.section}>
+        <Text style={s.sectionTitle}>Data</Text>
         <SettingsRow
           icon="trash-2"
           title="Clear All Data"
           subtitle="Remove all clients and entries"
           onPress={handleClearData}
           destructive
+          colors={colors}
+          s={s}
         />
       </View>
 
-      <View style={styles.aboutCard}>
-        <Text style={styles.appName}>Time Tracker</Text>
-        <Text style={styles.version}>Version 1.0.0</Text>
+      <View style={s.aboutCard}>
+        <Text style={s.appName}>Time Tracker</Text>
+        <Text style={s.version}>Version 1.0.0</Text>
       </View>
     </ScrollView>
   );
@@ -557,6 +595,8 @@ function SettingsRow({
   destructive,
   rightElement,
   loading,
+  colors,
+  s,
 }: {
   icon: any;
   title: string;
@@ -565,21 +605,23 @@ function SettingsRow({
   destructive?: boolean;
   rightElement?: React.ReactNode;
   loading?: boolean;
+  colors: any;
+  s: any;
 }) {
   return (
-    <TouchableOpacity style={styles.settingsRow} onPress={onPress} activeOpacity={0.7} disabled={loading}>
-      <View style={[styles.iconContainer, destructive && styles.iconDestructive]}>
+    <TouchableOpacity style={s.settingsRow} onPress={onPress} activeOpacity={0.7} disabled={loading}>
+      <View style={[s.iconContainer, destructive && s.iconDestructive]}>
         {loading ? (
-          <ActivityIndicator size="small" color={Colors.light.primary} />
+          <ActivityIndicator size="small" color={colors.primary} />
         ) : (
-          <Feather name={icon} size={18} color={destructive ? Colors.light.error : Colors.light.primary} />
+          <Feather name={icon} size={18} color={destructive ? colors.error : colors.primary} />
         )}
       </View>
-      <View style={styles.settingsContent}>
-        <Text style={[styles.settingsTitle, destructive && styles.destructiveText]}>{title}</Text>
-        <Text style={styles.settingsSubtitle}>{subtitle}</Text>
+      <View style={s.settingsContent}>
+        <Text style={[s.settingsTitle, destructive && s.destructiveText]}>{title}</Text>
+        <Text style={s.settingsSubtitle}>{subtitle}</Text>
       </View>
-      {rightElement ?? <Feather name="chevron-right" size={18} color={Colors.light.textTertiary} />}
+      {rightElement ?? <Feather name="chevron-right" size={18} color={colors.textTertiary} />}
     </TouchableOpacity>
   );
 }
@@ -589,23 +631,25 @@ function SubScreenWrapper({
   onBack,
   onAdd,
   children,
-  insets,
+  colors,
+  s,
 }: {
   title: string;
   onBack: () => void;
   onAdd: () => void;
   children: React.ReactNode;
-  insets: { top: number; bottom: number };
+  colors: any;
+  s: any;
 }) {
   return (
     <View style={{ flex: 1 }}>
-      <View style={styles.subHeader}>
+      <View style={s.subHeader}>
         <TouchableOpacity onPress={onBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Feather name="arrow-left" size={24} color={Colors.light.text} />
+          <Feather name="arrow-left" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.subHeaderTitle}>{title}</Text>
+        <Text style={s.subHeaderTitle}>{title}</Text>
         <TouchableOpacity onPress={onAdd} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Feather name="plus" size={24} color={Colors.light.primary} />
+          <Feather name="plus" size={24} color={colors.primary} />
         </TouchableOpacity>
       </View>
       {children}
@@ -619,258 +663,263 @@ function FormField({
   onChange,
   placeholder,
   keyboardType,
+  colors,
+  s,
 }: {
   label: string;
   value: string;
   onChange: (t: string) => void;
   placeholder: string;
   keyboardType?: "default" | "decimal-pad" | "phone-pad" | "number-pad";
+  colors: any;
+  s: any;
 }) {
   return (
-    <View style={styles.formField}>
-      <Text style={styles.formLabel}>{label}</Text>
+    <View style={s.formField}>
+      <Text style={s.formLabel}>{label}</Text>
       <TextInput
-        style={styles.formInput}
+        style={s.formInput}
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
-        placeholderTextColor={Colors.light.textTertiary}
+        placeholderTextColor={colors.textTertiary}
         keyboardType={keyboardType}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-  },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 120,
-  },
-  section: {
-    marginBottom: 24,
-    gap: 8,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-    color: Colors.light.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginLeft: 4,
-    marginBottom: 4,
-  },
-  settingsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.light.surface,
-    borderRadius: 16,
-    padding: 14,
-    gap: 14,
-    borderWidth: 1,
-    borderColor: Colors.light.borderLight,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  iconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: Colors.light.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  iconDestructive: {
-    backgroundColor: Colors.light.errorLight,
-  },
-  settingsContent: {
-    flex: 1,
-  },
-  settingsTitle: {
-    fontSize: 16,
-    fontFamily: "Inter_500Medium",
-    color: Colors.light.text,
-  },
-  settingsSubtitle: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.textSecondary,
-    marginTop: 2,
-  },
-  destructiveText: {
-    color: Colors.light.error,
-  },
-  activeDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: Colors.light.success,
-  },
-  aboutCard: {
-    backgroundColor: Colors.light.surface,
-    borderRadius: 16,
-    padding: 24,
-    alignItems: "center",
-    gap: 4,
-    borderWidth: 1,
-    borderColor: Colors.light.borderLight,
-    marginBottom: 20,
-  },
-  appName: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.text,
-  },
-  version: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.textSecondary,
-  },
-  subHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.light.borderLight,
-  },
-  subHeaderTitle: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.text,
-  },
-  subListContent: {
-    padding: 16,
-    gap: 8,
-    paddingBottom: 100,
-  },
-  manageCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.light.surface,
-    borderRadius: 16,
-    padding: 14,
-    gap: 12,
-    borderWidth: 1,
-    borderColor: Colors.light.borderLight,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  manageCardAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: Colors.light.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  manageCardAvatarText: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.primary,
-  },
-  manageCardTitle: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.text,
-  },
-  manageCardSub: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.textSecondary,
-    marginTop: 1,
-  },
-  manageCardActions: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  actionBtn: {
-    padding: 8,
-    borderRadius: 10,
-    backgroundColor: Colors.light.surfaceSecondary,
-  },
-  subEmpty: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingTop: 80,
-    gap: 8,
-  },
-  subEmptyText: {
-    fontSize: 16,
-    fontFamily: "Inter_500Medium",
-    color: Colors.light.textTertiary,
-  },
-  addForm: {
-    padding: 20,
-    gap: 18,
-  },
-  formField: {
-    gap: 6,
-  },
-  formLabel: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-    color: Colors.light.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginLeft: 4,
-  },
-  formInput: {
-    backgroundColor: Colors.light.surface,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 16,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.text,
-  },
-  coordRow: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  locationBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: Colors.light.primaryLight,
-    marginTop: 4,
-  },
-  locationBtnText: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-    color: Colors.light.primary,
-  },
-  submitBtn: {
-    backgroundColor: Colors.light.primary,
-    borderRadius: 16,
-    paddingVertical: 18,
-    alignItems: "center",
-    marginTop: 8,
-    shadowColor: Colors.light.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  submitBtnText: {
-    fontSize: 17,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
-  },
-});
+const createStyles = (colors: any) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scrollContent: {
+      paddingHorizontal: 16,
+      paddingTop: 16,
+      paddingBottom: 120,
+    },
+    section: {
+      marginBottom: 24,
+      gap: 8,
+    },
+    sectionTitle: {
+      fontSize: 13,
+      fontFamily: "Inter_500Medium",
+      color: colors.textSecondary,
+      textTransform: "uppercase",
+      letterSpacing: 0.5,
+      marginLeft: 4,
+      marginBottom: 4,
+    },
+    settingsRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      padding: 14,
+      gap: 14,
+      borderWidth: 1,
+      borderColor: colors.borderLight,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.04,
+      shadowRadius: 8,
+      elevation: 2,
+    },
+    iconContainer: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      backgroundColor: colors.primaryLight,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    iconDestructive: {
+      backgroundColor: colors.errorLight,
+    },
+    settingsContent: {
+      flex: 1,
+    },
+    settingsTitle: {
+      fontSize: 16,
+      fontFamily: "Inter_500Medium",
+      color: colors.text,
+    },
+    settingsSubtitle: {
+      fontSize: 13,
+      fontFamily: "Inter_400Regular",
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    destructiveText: {
+      color: colors.error,
+    },
+    activeDot: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+      backgroundColor: colors.success,
+    },
+    aboutCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      padding: 24,
+      alignItems: "center",
+      gap: 4,
+      borderWidth: 1,
+      borderColor: colors.borderLight,
+      marginBottom: 20,
+    },
+    appName: {
+      fontSize: 18,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.text,
+    },
+    version: {
+      fontSize: 14,
+      fontFamily: "Inter_400Regular",
+      color: colors.textSecondary,
+    },
+    subHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.borderLight,
+    },
+    subHeaderTitle: {
+      fontSize: 18,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.text,
+    },
+    subListContent: {
+      padding: 16,
+      gap: 8,
+      paddingBottom: 100,
+    },
+    manageCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      padding: 14,
+      gap: 12,
+      borderWidth: 1,
+      borderColor: colors.borderLight,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.04,
+      shadowRadius: 8,
+      elevation: 2,
+    },
+    manageCardAvatar: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.primaryLight,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    manageCardAvatarText: {
+      fontSize: 16,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.primary,
+    },
+    manageCardTitle: {
+      fontSize: 15,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.text,
+    },
+    manageCardSub: {
+      fontSize: 13,
+      fontFamily: "Inter_400Regular",
+      color: colors.textSecondary,
+      marginTop: 1,
+    },
+    manageCardActions: {
+      flexDirection: "row",
+      gap: 8,
+    },
+    actionBtn: {
+      padding: 8,
+      borderRadius: 10,
+      backgroundColor: colors.surfaceSecondary,
+    },
+    subEmpty: {
+      alignItems: "center",
+      justifyContent: "center",
+      paddingTop: 80,
+      gap: 8,
+    },
+    subEmptyText: {
+      fontSize: 16,
+      fontFamily: "Inter_500Medium",
+      color: colors.textTertiary,
+    },
+    addForm: {
+      padding: 20,
+      gap: 18,
+    },
+    formField: {
+      gap: 6,
+    },
+    formLabel: {
+      fontSize: 13,
+      fontFamily: "Inter_500Medium",
+      color: colors.textSecondary,
+      textTransform: "uppercase",
+      letterSpacing: 0.5,
+      marginLeft: 4,
+    },
+    formInput: {
+      backgroundColor: colors.surface,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      fontSize: 16,
+      fontFamily: "Inter_400Regular",
+      color: colors.text,
+    },
+    coordRow: {
+      flexDirection: "row",
+      gap: 10,
+    },
+    locationBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      paddingVertical: 10,
+      borderRadius: 10,
+      backgroundColor: colors.primaryLight,
+      marginTop: 4,
+    },
+    locationBtnText: {
+      fontSize: 14,
+      fontFamily: "Inter_500Medium",
+      color: colors.primary,
+    },
+    submitBtn: {
+      backgroundColor: colors.primary,
+      borderRadius: 16,
+      paddingVertical: 18,
+      alignItems: "center",
+      marginTop: 8,
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.25,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+    submitBtnText: {
+      fontSize: 17,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
+    },
+  });

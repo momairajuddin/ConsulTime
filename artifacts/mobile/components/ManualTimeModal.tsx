@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -12,7 +12,7 @@ import {
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/contexts/ThemeContext";
 
 interface ManualTimeModalProps {
   visible: boolean;
@@ -22,11 +22,14 @@ interface ManualTimeModalProps {
 
 export default function ManualTimeModal({ visible, onClose, onSubmit }: ManualTimeModalProps) {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const now = new Date();
   const [startHour, setStartHour] = useState(String(now.getHours()).padStart(2, "0"));
   const [startMinute, setStartMinute] = useState("00");
   const [endHour, setEndHour] = useState(String(now.getHours()).padStart(2, "0"));
   const [endMinute, setEndMinute] = useState(String(now.getMinutes()).padStart(2, "0"));
+
+  const s = useMemo(() => createStyles(colors), [colors]);
 
   const handleSubmit = () => {
     const sH = parseInt(startHour, 10);
@@ -59,84 +62,84 @@ export default function ManualTimeModal({ visible, onClose, onSubmit }: ManualTi
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
-      <View style={[styles.container, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Specify Time</Text>
+      <View style={[s.container, { paddingTop: Platform.OS === "web" ? 67 : insets.top }]}>
+        <View style={s.header}>
+          <Text style={s.title}>Specify Time</Text>
           <TouchableOpacity onPress={onClose} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-            <Feather name="x" size={24} color={Colors.light.text} />
+            <Feather name="x" size={24} color={colors.text} />
           </TouchableOpacity>
         </View>
 
-        <View style={styles.content}>
-          <View style={styles.timeSection}>
-            <Text style={styles.label}>Start Time</Text>
-            <View style={styles.timeInputRow}>
-              <View style={styles.timeInputWrapper}>
+        <View style={s.content}>
+          <View style={s.timeSection}>
+            <Text style={s.label}>Start Time</Text>
+            <View style={s.timeInputRow}>
+              <View style={s.timeInputWrapper}>
                 <TextInput
-                  style={styles.timeInput}
+                  style={s.timeInput}
                   value={startHour}
                   onChangeText={(t) => setStartHour(t.replace(/[^0-9]/g, "").slice(0, 2))}
                   keyboardType="number-pad"
                   maxLength={2}
                   placeholder="HH"
-                  placeholderTextColor={Colors.light.textTertiary}
+                  placeholderTextColor={colors.textTertiary}
                   testID="start-hour"
                 />
-                <Text style={styles.timeLabel}>hr</Text>
+                <Text style={s.timeLabel}>hr</Text>
               </View>
-              <Text style={styles.timeSeparator}>:</Text>
-              <View style={styles.timeInputWrapper}>
+              <Text style={s.timeSeparator}>:</Text>
+              <View style={s.timeInputWrapper}>
                 <TextInput
-                  style={styles.timeInput}
+                  style={s.timeInput}
                   value={startMinute}
                   onChangeText={(t) => setStartMinute(t.replace(/[^0-9]/g, "").slice(0, 2))}
                   keyboardType="number-pad"
                   maxLength={2}
                   placeholder="MM"
-                  placeholderTextColor={Colors.light.textTertiary}
+                  placeholderTextColor={colors.textTertiary}
                   testID="start-minute"
                 />
-                <Text style={styles.timeLabel}>min</Text>
+                <Text style={s.timeLabel}>min</Text>
               </View>
             </View>
           </View>
 
-          <View style={styles.timeSection}>
-            <Text style={styles.label}>End Time</Text>
-            <View style={styles.timeInputRow}>
-              <View style={styles.timeInputWrapper}>
+          <View style={s.timeSection}>
+            <Text style={s.label}>End Time</Text>
+            <View style={s.timeInputRow}>
+              <View style={s.timeInputWrapper}>
                 <TextInput
-                  style={styles.timeInput}
+                  style={s.timeInput}
                   value={endHour}
                   onChangeText={(t) => setEndHour(t.replace(/[^0-9]/g, "").slice(0, 2))}
                   keyboardType="number-pad"
                   maxLength={2}
                   placeholder="HH"
-                  placeholderTextColor={Colors.light.textTertiary}
+                  placeholderTextColor={colors.textTertiary}
                   testID="end-hour"
                 />
-                <Text style={styles.timeLabel}>hr</Text>
+                <Text style={s.timeLabel}>hr</Text>
               </View>
-              <Text style={styles.timeSeparator}>:</Text>
-              <View style={styles.timeInputWrapper}>
+              <Text style={s.timeSeparator}>:</Text>
+              <View style={s.timeInputWrapper}>
                 <TextInput
-                  style={styles.timeInput}
+                  style={s.timeInput}
                   value={endMinute}
                   onChangeText={(t) => setEndMinute(t.replace(/[^0-9]/g, "").slice(0, 2))}
                   keyboardType="number-pad"
                   maxLength={2}
                   placeholder="MM"
-                  placeholderTextColor={Colors.light.textTertiary}
+                  placeholderTextColor={colors.textTertiary}
                   testID="end-minute"
                 />
-                <Text style={styles.timeLabel}>min</Text>
+                <Text style={s.timeLabel}>min</Text>
               </View>
             </View>
           </View>
 
-          <TouchableOpacity style={styles.submitButton} onPress={handleSubmit} activeOpacity={0.8} testID="submit-time">
+          <TouchableOpacity style={s.submitButton} onPress={handleSubmit} activeOpacity={0.8} testID="submit-time">
             <Feather name="check" size={20} color="#fff" />
-            <Text style={styles.submitText}>Confirm Time</Text>
+            <Text style={s.submitText}>Confirm Time</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -144,90 +147,19 @@ export default function ManualTimeModal({ visible, onClose, onSubmit }: ManualTi
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.light.borderLight,
-  },
-  title: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.text,
-  },
-  content: {
-    padding: 24,
-    gap: 28,
-  },
-  timeSection: {
-    gap: 10,
-  },
-  label: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-    color: Colors.light.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  timeInputRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  timeInputWrapper: {
-    flex: 1,
-    alignItems: "center",
-    gap: 4,
-  },
-  timeInput: {
-    width: "100%",
-    backgroundColor: Colors.light.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    fontSize: 32,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.light.text,
-    textAlign: "center",
-    paddingVertical: 16,
-  },
-  timeLabel: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    color: Colors.light.textTertiary,
-  },
-  timeSeparator: {
-    fontSize: 32,
-    fontFamily: "Inter_700Bold",
-    color: Colors.light.textSecondary,
-    marginBottom: 18,
-  },
-  submitButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: Colors.light.primary,
-    borderRadius: 16,
-    paddingVertical: 18,
-    gap: 8,
-    marginTop: 8,
-    shadowColor: Colors.light.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  submitText: {
-    fontSize: 17,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
-  },
-});
+const createStyles = (colors: any) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.borderLight },
+    title: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: colors.text },
+    content: { padding: 24, gap: 28 },
+    timeSection: { gap: 10 },
+    label: { fontSize: 14, fontFamily: "Inter_500Medium", color: colors.textSecondary, textTransform: "uppercase", letterSpacing: 0.5 },
+    timeInputRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    timeInputWrapper: { flex: 1, alignItems: "center", gap: 4 },
+    timeInput: { width: "100%", backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, fontSize: 32, fontFamily: "Inter_600SemiBold", color: colors.text, textAlign: "center", paddingVertical: 16 },
+    timeLabel: { fontSize: 12, fontFamily: "Inter_400Regular", color: colors.textTertiary },
+    timeSeparator: { fontSize: 32, fontFamily: "Inter_700Bold", color: colors.textSecondary, marginBottom: 18 },
+    submitButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: colors.primary, borderRadius: 16, paddingVertical: 18, gap: 8, marginTop: 8, shadowColor: colors.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.25, shadowRadius: 8, elevation: 4 },
+    submitText: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  });

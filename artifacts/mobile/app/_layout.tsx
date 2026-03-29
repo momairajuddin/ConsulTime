@@ -19,18 +19,19 @@ import { TimerProvider } from "@/contexts/TimerContext";
 import { ClientsProvider } from "@/contexts/ClientsContext";
 import { LocationProvider } from "@/contexts/LocationContext";
 import { ServicesProvider } from "@/contexts/ServicesContext";
-import Colors from "@/constants/colors";
+import { ThemeProvider, useTheme } from "@/contexts/ThemeContext";
 
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
+  const { colors } = useTheme();
   return (
     <Stack
       screenOptions={{
         headerBackTitle: "Back",
-        contentStyle: { backgroundColor: Colors.light.background },
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -68,16 +69,18 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <GestureHandlerRootView>
             <KeyboardProvider>
-              <ClientsProvider>
-                <ServicesProvider>
-                  <TimerProvider>
-                    <LocationProvider>
-                      <RootLayoutNav />
-                      <ProximityAlert />
-                    </LocationProvider>
-                  </TimerProvider>
-                </ServicesProvider>
-              </ClientsProvider>
+              <ThemeProvider>
+                <ClientsProvider>
+                  <ServicesProvider>
+                    <TimerProvider>
+                      <LocationProvider>
+                        <RootLayoutNav />
+                        <ProximityAlert />
+                      </LocationProvider>
+                    </TimerProvider>
+                  </ServicesProvider>
+                </ClientsProvider>
+              </ThemeProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>
         </QueryClientProvider>
