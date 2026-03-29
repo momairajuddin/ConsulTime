@@ -21,6 +21,7 @@ import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { useLocation } from "@/contexts/LocationContext";
 import { useClients } from "@/contexts/ClientsContext";
 import { useTimer } from "@/contexts/TimerContext";
@@ -34,6 +35,7 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const webTopPadding = Platform.OS === "web" ? 67 : 0;
   const { colors, isDark, toggleTheme } = useTheme();
+  const { logout, user } = useAuth();
   const { hasPermission, isMonitoring, requestPermission } = useLocation();
   const { clients, addClient, updateClient, deleteClient } = useClients();
   const { timeEntries, predefinedNotes, addPredefinedNote, deletePredefinedNote } = useTimer();
@@ -573,6 +575,35 @@ export default function SettingsScreen() {
           title="Clear All Data"
           subtitle="Remove all clients and entries"
           onPress={handleClearData}
+          destructive
+          colors={colors}
+          s={s}
+        />
+      </View>
+
+      <View style={s.section}>
+        <Text style={s.sectionTitle}>Account</Text>
+        {user ? (
+          <View style={[s.settingsRow, { paddingVertical: 12 }]}>
+            <View style={s.iconContainer}>
+              <Feather name="user" size={18} color={colors.primary} />
+            </View>
+            <View style={s.settingsContent}>
+              <Text style={s.settingsTitle}>{user.email}</Text>
+              <Text style={s.settingsSubtitle}>Signed in</Text>
+            </View>
+          </View>
+        ) : null}
+        <SettingsRow
+          icon="log-out"
+          title="Sign Out"
+          subtitle="Log out of your account"
+          onPress={() => {
+            Alert.alert("Sign Out", "Are you sure you want to sign out?", [
+              { text: "Cancel", style: "cancel" },
+              { text: "Sign Out", style: "destructive", onPress: () => logout() },
+            ]);
+          }}
           destructive
           colors={colors}
           s={s}

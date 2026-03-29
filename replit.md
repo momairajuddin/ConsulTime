@@ -11,7 +11,8 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
 - **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM (server), Supabase (mobile app)
+- **Database**: PostgreSQL + Drizzle ORM (server), Supabase (mobile app, optional)
+- **Authentication**: Email/password with bcrypt + JWT (30-day tokens)
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
@@ -45,12 +46,14 @@ Time tracking and billing app built with Expo (React Native).
 
 ### App Structure
 - **Navigation**: Tab bar (Home, Clients, Summary, Settings) + Stack (Timer screen as fullscreen modal)
-- **State management**: React Context (TimerContext, ClientsContext, LocationContext) with AsyncStorage persistence
-- **Backend**: Supabase (configured via `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`), lazy-init to avoid crashes when not configured
+- **State management**: React Context (TimerContext, ClientsContext, LocationContext, AuthContext) with AsyncStorage persistence
+- **Authentication**: Email/password registration + login via API server (bcrypt + JWT). AuthContext provides `useAuth()` hook. Protected routing via `useSegments`/`router.replace` pattern in `_layout.tsx`. Token stored in AsyncStorage, validated via `/auth/me` on app start. Auto-logout on 401.
+- **Backend**: API server for auth + email. Supabase (configured via `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`), lazy-init to avoid crashes when not configured
 - **Geolocation**: expo-location foreground monitoring with proximity alerts (~150ft / 45.72m)
 - **Theme**: Dark/Light mode with ThemeContext (`useTheme()` hook), toggle in Settings. Light: teal (#0D9488) primary. Dark: navy (#0F172A) bg, teal (#2DD4BF) primary. All screens use `createStyles(colors)` + `useMemo` pattern for dynamic theming. Preference persisted via AsyncStorage (`@theme_mode`)
 
 ### Screens
+- `app/login.tsx` — Login/Sign Up: email + password form, toggle between sign in / create account, client-side validation, password show/hide, themed
 - `app/(tabs)/index.tsx` — Home: date/time display, client selector, Start Timer / Specify Time / Cancel buttons, manual time with billing rules + mandatory notes
 - `app/timer.tsx` — Timer: live elapsed time, pause/resume with optional reason, stop with session details (notes, expenses, travel, client switch), billing rules applied
 - `app/(tabs)/clients.tsx` — Clients: list view with add/delete, FAB for new client, GPS coordinate input with "Use current location" button
@@ -59,6 +62,7 @@ Time tracking and billing app built with Expo (React Native).
 
 ### Key Files
 - `constants/colors.ts` — Light and dark color palettes (ThemeColors type)
+- `contexts/AuthContext.tsx` — AuthProvider, useAuth hook (user, token, isAuthenticated, login, register, logout). Validates stored token on startup via /auth/me. Auto-clears on 401.
 - `contexts/ThemeContext.tsx` — ThemeProvider, useTheme hook (colors, mode, isDark, toggleTheme)
 - `contexts/TimerContext.tsx` — Timer state with pause/resume, time entries persistence, predefined notes CRUD, Supabase sync
 - `contexts/ClientsContext.tsx` — Client CRUD with AsyncStorage
@@ -68,6 +72,7 @@ Time tracking and billing app built with Expo (React Native).
 - `components/ManualTimeModal.tsx` — Manual start/end time entry
 - `components/NotesModal.tsx` — Session details: mandatory notes, expenses, travel time, client switcher with grand total
 - `components/ProximityAlert.tsx` — "You are near [Client]. Start timer?" popup
+- `lib/api.ts` — API client with auto-auth header injection, 401 handling, configurable base URL
 - `lib/supabase.ts` — Lazy-init Supabase client (graceful fallback when not configured)
 - `lib/billing.ts` — Rounding rules (start down 15min, end up 15min), 30min increments, 2h minimum billable
 - `lib/exportReport.ts` — xlsx generation, file save/share, email via expo-mail-composer
@@ -107,7 +112,13 @@ Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` 
 
 **Routes:**
 - `GET /api/healthz` — Health check
+- `POST /api/auth/register` — Create account. Body: `{ email, password }`. Returns `{ user, token }`. Requires SESSION_SECRET env var.
+- `POST /api/auth/login` — Sign in. Body: `{ email, password }`. Returns `{ user, token }`.
+- `GET /api/auth/me` — Validate token. Header: `Authorization: Bearer <token>`. Returns `{ user }`.
 - `POST /api/send-email` — Send email via SMTP with optional base64 attachment. Body: `{ to, subject, text, html?, attachment?: { filename, content (base64), contentType? } }`. Uses nodemailer with SMTP_HOST/PORT/USER/PASS/FROM env vars.
+
+**Database tables (PostgreSQL):**
+- `users` — id, email (unique), password_hash (bcrypt), created_at
 
 ### `lib/db` (`@workspace/db`)
 
