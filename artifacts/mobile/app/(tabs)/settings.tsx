@@ -44,6 +44,7 @@ export default function SettingsScreen() {
   const [activeSubScreen, setActiveSubScreen] = useState<SubScreen>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [sending, setSending] = useState(false);
+  const [reportFeedback, setReportFeedback] = useState<{ visible: boolean; success: boolean; message: string }>({ visible: false, success: false, message: "" });
 
   const [clientName, setClientName] = useState("");
   const [clientAddress, setClientAddress] = useState("");
@@ -105,9 +106,10 @@ export default function SettingsScreen() {
     const now = new Date();
     const month = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
     const year = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+    const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
     if (timeEntries.length === 0) {
-      Alert.alert("No Data", "There are no time entries to export.");
+      setReportFeedback({ visible: true, success: false, message: "There are no time entries to export." });
       return;
     }
 
@@ -116,10 +118,14 @@ export default function SettingsScreen() {
     const success = await emailMonthlyReport({ entries: timeEntries, clients, month, year });
     setSending(false);
 
-    if (!success) {
+    if (success) {
+      setReportFeedback({ visible: true, success: true, message: `${monthNames[month]} ${year} report has been sent successfully!` });
+    } else {
       const fallback = await saveAndShareReport({ entries: timeEntries, clients, month, year });
-      if (!fallback) {
-        Alert.alert("No Entries", "No entries found for last month.");
+      if (fallback) {
+        setReportFeedback({ visible: true, success: true, message: `${monthNames[month]} ${year} report has been downloaded.` });
+      } else {
+        setReportFeedback({ visible: true, success: false, message: `No entries found for ${monthNames[month]} ${year}.` });
       }
     }
   };
@@ -614,6 +620,30 @@ export default function SettingsScreen() {
         <Text style={s.appName}>Time Tracker</Text>
         <Text style={s.version}>Version 1.0.0</Text>
       </View>
+
+      <Modal visible={reportFeedback.visible} animationType="fade" transparent>
+        <View style={s.feedbackOverlay}>
+          <View style={s.feedbackBox}>
+            <Feather
+              name={reportFeedback.success ? "check-circle" : "alert-circle"}
+              size={40}
+              color={reportFeedback.success ? colors.success : colors.warning}
+              style={{ alignSelf: "center", marginBottom: 12 }}
+            />
+            <Text style={s.feedbackTitle}>
+              {reportFeedback.success ? "Report Sent" : "Notice"}
+            </Text>
+            <Text style={s.feedbackMessage}>{reportFeedback.message}</Text>
+            <TouchableOpacity
+              style={[s.feedbackButton, { backgroundColor: reportFeedback.success ? colors.success : colors.primary }]}
+              onPress={() => setReportFeedback({ ...reportFeedback, visible: false })}
+              activeOpacity={0.8}
+            >
+              <Text style={s.feedbackButtonText}>OK</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -950,6 +980,47 @@ const createStyles = (colors: any) =>
     },
     submitBtnText: {
       fontSize: 17,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
+    },
+    feedbackOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.5)",
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 32,
+    },
+    feedbackBox: {
+      backgroundColor: colors.surface,
+      borderRadius: 20,
+      padding: 24,
+      width: "100%",
+      maxWidth: 340,
+      borderWidth: 1,
+      borderColor: colors.borderLight,
+    },
+    feedbackTitle: {
+      fontSize: 18,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.text,
+      textAlign: "center",
+      marginBottom: 8,
+    },
+    feedbackMessage: {
+      fontSize: 15,
+      fontFamily: "Inter_400Regular",
+      color: colors.textSecondary,
+      textAlign: "center",
+      lineHeight: 22,
+      marginBottom: 20,
+    },
+    feedbackButton: {
+      borderRadius: 12,
+      paddingVertical: 14,
+      alignItems: "center",
+    },
+    feedbackButtonText: {
+      fontSize: 16,
       fontFamily: "Inter_600SemiBold",
       color: "#fff",
     },
