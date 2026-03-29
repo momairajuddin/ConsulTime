@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   Platform,
-  Alert,
   TextInput,
   Modal,
   ActivityIndicator,
@@ -32,6 +31,9 @@ export default function TimerScreen() {
     resumeTimer,
     stopTimer,
     resetTimer,
+    extendTimer,
+    timerLimitEvent,
+    clearTimerLimitEvent,
     addTimeEntry,
     predefinedNotes,
   } = useTimer();
@@ -141,6 +143,21 @@ export default function TimerScreen() {
   };
 
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+
+  const handleLimitExtend = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    extendTimer();
+  };
+
+  const handleLimitStop = () => {
+    clearTimerLimitEvent();
+    confirmStop();
+  };
+
+  const handleMidnightStop = () => {
+    clearTimerLimitEvent();
+    confirmStop();
+  };
 
   const handleCancel = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -340,6 +357,61 @@ export default function TimerScreen() {
                 <Text style={s.pauseConfirmText}>Cancel Timer</Text>
               </TouchableOpacity>
             </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={timerLimitEvent?.type === "limit_reached"} animationType="fade" transparent>
+        <View style={s.modalOverlay}>
+          <View style={[s.pauseModal, { gap: 12, maxWidth: 360 }]}>
+            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.warningLight ?? "#FEF3C7", justifyContent: "center", alignItems: "center", alignSelf: "center" }}>
+              <Feather name="clock" size={32} color={colors.warning} />
+            </View>
+            <Text style={[s.pauseModalTitle, { textAlign: "center" }]}>Timer Limit Reached</Text>
+            <Text style={[s.pauseModalSubtitle, { textAlign: "center" }]}>
+              {timerLimitEvent?.type === "limit_reached" && timerLimitEvent.canExtend
+                ? `Your timer has reached ${timerState.timerLimitHours} hours. Would you like to extend by ${timerLimitEvent.nextExtensionHours} more hour${timerLimitEvent.nextExtensionHours !== 1 ? "s" : ""} or stop now?`
+                : `Your timer has reached its maximum duration of ${timerState.timerLimitHours} hours. Please stop and finalize your time entry.`}
+            </Text>
+            {timerLimitEvent?.type === "limit_reached" && timerLimitEvent.canExtend ? (
+              <TouchableOpacity
+                style={[s.pauseConfirmBtn, { backgroundColor: colors.primary, width: "100%" }]}
+                onPress={handleLimitExtend}
+                activeOpacity={0.8}
+              >
+                <Text style={s.pauseConfirmText}>
+                  Extend {timerLimitEvent.nextExtensionHours} Hour{timerLimitEvent.nextExtensionHours !== 1 ? "s" : ""}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity
+              style={[s.pauseConfirmBtn, { backgroundColor: colors.error, width: "100%" }]}
+              onPress={handleLimitStop}
+              activeOpacity={0.8}
+            >
+              <Text style={s.pauseConfirmText}>Stop Timer</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={timerLimitEvent?.type === "midnight_stop"} animationType="fade" transparent>
+        <View style={s.modalOverlay}>
+          <View style={[s.pauseModal, { gap: 12, maxWidth: 360 }]}>
+            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: "#312E81", justifyContent: "center", alignItems: "center", alignSelf: "center" }}>
+              <Feather name="moon" size={32} color="#818CF8" />
+            </View>
+            <Text style={[s.pauseModalTitle, { textAlign: "center" }]}>Midnight Reached</Text>
+            <Text style={[s.pauseModalSubtitle, { textAlign: "center" }]}>
+              The timer has crossed midnight. Please stop and finalize your time entry for today.
+            </Text>
+            <TouchableOpacity
+              style={[s.pauseConfirmBtn, { backgroundColor: colors.primary, width: "100%" }]}
+              onPress={handleMidnightStop}
+              activeOpacity={0.8}
+            >
+              <Text style={s.pauseConfirmText}>Stop & Finalize</Text>
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>

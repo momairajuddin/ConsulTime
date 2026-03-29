@@ -19,7 +19,11 @@ interface TimerState {
   currentPauseStart: Date | null;
   pauses: PauseEntry[];
   selectedClient: Client | null;
+  timerLimitHours: number;
+  extensionsUsed: number;
 }
+
+type TimerLimitEvent = { type: "limit_reached"; extensionsUsed: number; canExtend: boolean; nextExtensionHours: number } | { type: "midnight_stop" };
 
 interface TimerContextValue {
   timerState: TimerState;
@@ -29,6 +33,9 @@ interface TimerContextValue {
   resumeTimer: () => void;
   stopTimer: () => { roundedStart: Date; roundedEnd: Date; actualMinutes: number; billableMinutes: number; pauses: PauseEntry[] } | null;
   resetTimer: () => void;
+  extendTimer: () => void;
+  timerLimitEvent: TimerLimitEvent | null;
+  clearTimerLimitEvent: () => void;
   timeEntries: TimeEntry[];
   addTimeEntry: (entry: Omit<TimeEntry, "id" | "created_at" | "updated_at"> & { id?: string }) => Promise<{ success: boolean; subscriptionLimit?: boolean }>;
   deleteTimeEntry: (id: string) => void;
@@ -52,6 +59,9 @@ const DEFAULT_PREDEFINED_NOTES = [
   "Travel included",
 ];
 
+const INITIAL_LIMIT_HOURS = 8;
+const EXTENSION_HOURS = [4, 2];
+
 export function TimerProvider({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
   const [timerState, setTimerState] = useState<TimerState>({
@@ -63,11 +73,16 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     currentPauseStart: null,
     pauses: [],
     selectedClient: null,
+    timerLimitHours: INITIAL_LIMIT_HOURS,
+    extensionsUsed: 0,
   });
   const [timeEntries, setTimeEntries] = useState<TimeEntry[]>([]);
   const [predefinedNotes, setPredefinedNotes] = useState<string[]>(DEFAULT_PREDEFINED_NOTES);
   const [predefinedNotesMap, setPredefinedNotesMap] = useState<Map<string, string>>(new Map());
+  const [timerLimitEvent, setTimerLimitEvent] = useState<TimerLimitEvent | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const limitTriggeredRef = useRef(false);
+  const midnightTriggeredRef = useRef(false);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -87,7 +102,12 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         currentPauseStart: null,
         pauses: [],
         selectedClient: null,
+        timerLimitHours: INITIAL_LIMIT_HOURS,
+        extensionsUsed: 0,
       });
+      setTimerLimitEvent(null);
+      limitTriggeredRef.current = false;
+      midnightTriggeredRef.current = false;
       if (intervalRef.current) clearInterval(intervalRef.current);
       AsyncStorage.removeItem(TIMER_STORAGE_KEY);
     }
@@ -140,6 +160,9 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
           const pausedMs = saved.totalPausedMs || 0;
           const pauses: PauseEntry[] = saved.pauses || [];
 
+          const limitHours = saved.timerLimitHours ?? INITIAL_LIMIT_HOURS;
+          const extsUsed = saved.extensionsUsed ?? 0;
+
           if (saved.isPaused && saved.currentPauseStart) {
             const pauseStart = new Date(saved.currentPauseStart);
             const activePauseMs = Date.now() - pauseStart.getTime();
@@ -154,6 +177,8 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
               currentPauseStart: pauseStart,
               pauses,
               selectedClient: saved.selectedClient,
+              timerLimitHours: limitHours,
+              extensionsUsed: extsUsed,
             });
           } else if (saved.isRunning) {
             const elapsed = Math.floor((Date.now() - start.getTime() - pausedMs) / 1000);
@@ -166,6 +191,8 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
               currentPauseStart: null,
               pauses,
               selectedClient: saved.selectedClient,
+              timerLimitHours: limitHours,
+              extensionsUsed: extsUsed,
             });
             startInterval(start, pausedMs);
           }
@@ -184,10 +211,28 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
   const startInterval = (start: Date, pausedMs: number) => {
     if (intervalRef.current) clearInterval(intervalRef.current);
+    limitTriggeredRef.current = false;
+    midnightTriggeredRef.current = false;
     intervalRef.current = setInterval(() => {
       setTimerState((prev) => {
         const totalPaused = prev.totalPausedMs;
         const elapsed = Math.floor((Date.now() - start.getTime() - totalPaused) / 1000);
+        const elapsedHours = elapsed / 3600;
+
+        const now = new Date();
+        const startDate = new Date(start);
+        const crossedMidnight = now.getDate() !== startDate.getDate() || now.getMonth() !== startDate.getMonth() || now.getFullYear() !== startDate.getFullYear();
+
+        if (crossedMidnight && !midnightTriggeredRef.current) {
+          midnightTriggeredRef.current = true;
+          setTimeout(() => setTimerLimitEvent({ type: "midnight_stop" }), 0);
+        } else if (elapsedHours >= prev.timerLimitHours && !limitTriggeredRef.current && !crossedMidnight) {
+          limitTriggeredRef.current = true;
+          const canExtend = prev.extensionsUsed < EXTENSION_HOURS.length;
+          const nextExtensionHours = canExtend ? EXTENSION_HOURS[prev.extensionsUsed] : 0;
+          setTimeout(() => setTimerLimitEvent({ type: "limit_reached", extensionsUsed: prev.extensionsUsed, canExtend, nextExtensionHours }), 0);
+        }
+
         return { ...prev, elapsedSeconds: Math.max(0, elapsed) };
       });
     }, 1000);
@@ -203,6 +248,9 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
   const startTimer = useCallback(() => {
     const now = new Date();
+    limitTriggeredRef.current = false;
+    midnightTriggeredRef.current = false;
+    setTimerLimitEvent(null);
     setTimerState((prev) => {
       const next: TimerState = {
         ...prev,
@@ -213,6 +261,8 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         totalPausedMs: 0,
         currentPauseStart: null,
         pauses: [],
+        timerLimitHours: INITIAL_LIMIT_HOURS,
+        extensionsUsed: 0,
       };
       persistTimerState(next);
       return next;
@@ -304,6 +354,8 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         totalPausedMs: 0,
         currentPauseStart: null,
         pauses: [],
+        timerLimitHours: INITIAL_LIMIT_HOURS,
+        extensionsUsed: 0,
       };
       persistTimerState(next);
       return next;
@@ -314,6 +366,9 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
   const resetTimer = useCallback(() => {
     if (intervalRef.current) clearInterval(intervalRef.current);
+    limitTriggeredRef.current = false;
+    midnightTriggeredRef.current = false;
+    setTimerLimitEvent(null);
     setTimerState((prev) => {
       const next: TimerState = {
         ...prev,
@@ -324,10 +379,32 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         totalPausedMs: 0,
         currentPauseStart: null,
         pauses: [],
+        timerLimitHours: INITIAL_LIMIT_HOURS,
+        extensionsUsed: 0,
       };
       persistTimerState(next);
       return next;
     });
+  }, []);
+
+  const extendTimer = useCallback(() => {
+    setTimerLimitEvent(null);
+    limitTriggeredRef.current = false;
+    setTimerState((prev) => {
+      if (prev.extensionsUsed >= EXTENSION_HOURS.length) return prev;
+      const addHours = EXTENSION_HOURS[prev.extensionsUsed];
+      const next: TimerState = {
+        ...prev,
+        timerLimitHours: prev.timerLimitHours + addHours,
+        extensionsUsed: prev.extensionsUsed + 1,
+      };
+      persistTimerState(next);
+      return next;
+    });
+  }, []);
+
+  const clearTimerLimitEvent = useCallback(() => {
+    setTimerLimitEvent(null);
   }, []);
 
   const saveTimeEntryToSupabase = useCallback(async (entry: Omit<TimeEntry, "id" | "created_at" | "updated_at"> & { id?: string }): Promise<{ success: boolean; subscriptionLimit?: boolean; savedEntry?: TimeEntry }> => {
@@ -413,6 +490,9 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         resumeTimer,
         stopTimer,
         resetTimer,
+        extendTimer,
+        timerLimitEvent,
+        clearTimerLimitEvent,
         timeEntries,
         addTimeEntry,
         deleteTimeEntry,
