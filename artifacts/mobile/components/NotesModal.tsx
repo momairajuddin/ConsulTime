@@ -14,14 +14,16 @@ import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useServices } from "@/contexts/ServicesContext";
 import { formatDuration, calculateTotalAmount } from "@/lib/billing";
-import type { Client } from "@/lib/types";
+import type { Client, Service } from "@/lib/types";
 
 export interface NotesSubmitData {
   notes: string;
   expenses: number;
   travelTimeMinutes: number;
   selectedClient: Client;
+  selectedService: Service | null;
 }
 
 interface NotesModalProps {
@@ -55,11 +57,14 @@ export default function NotesModal({
 }: NotesModalProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { services } = useServices();
   const [notes, setNotes] = useState("");
   const [selectedPredefined, setSelectedPredefined] = useState<string[]>([]);
   const [expensesText, setExpensesText] = useState("");
   const [travelTimeText, setTravelTimeText] = useState("");
   const [selectedClient, setSelectedClient] = useState<Client>(initialClient);
+  const [selectedService, setSelectedService] = useState<Service | null>(null);
+  const [showServicePicker, setShowServicePicker] = useState(false);
   const [showClientPicker, setShowClientPicker] = useState(false);
   const [showNotesWarning, setShowNotesWarning] = useState(false);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
@@ -82,7 +87,11 @@ export default function NotesModal({
     const allNotes = [...selectedPredefined];
     if (notes.trim()) allNotes.push(notes.trim());
 
-    if (allNotes.length === 0) {
+    const hasService = selectedService !== null;
+    const hasQuickNotes = selectedPredefined.length > 0;
+    const hasAdditionalNotes = notes.trim().length > 0;
+
+    if (!hasService && !hasQuickNotes && !hasAdditionalNotes) {
       setShowNotesWarning(true);
       return;
     }
@@ -101,6 +110,7 @@ export default function NotesModal({
       expenses,
       travelTimeMinutes: travelMinutes,
       selectedClient,
+      selectedService,
     });
     resetForm();
   };
@@ -110,6 +120,7 @@ export default function NotesModal({
     setSelectedPredefined([]);
     setExpensesText("");
     setTravelTimeText("");
+    setSelectedService(null);
   };
 
   const handleCancel = () => {
@@ -178,6 +189,48 @@ export default function NotesModal({
                 <Text style={s.totalValue}>${totalAmount.toFixed(2)}</Text>
               </View>
             </View>
+
+            <Text style={s.sectionLabel}>Onsite Services</Text>
+            <TouchableOpacity
+              style={s.serviceSelector}
+              onPress={() => setShowServicePicker(!showServicePicker)}
+              activeOpacity={0.7}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1 }}>
+                <Feather name="briefcase" size={18} color={selectedService ? colors.primary : colors.textTertiary} />
+                <Text style={[s.serviceSelectorText, !selectedService && { color: colors.textTertiary }]}>
+                  {selectedService ? selectedService.name : "Select a service..."}
+                </Text>
+              </View>
+              <Feather name={showServicePicker ? "chevron-up" : "chevron-down"} size={18} color={colors.textTertiary} />
+            </TouchableOpacity>
+            {showServicePicker && (
+              <View style={s.serviceDropdown}>
+                {services.length === 0 ? (
+                  <Text style={s.serviceEmptyText}>No services configured. Add them in Settings.</Text>
+                ) : (
+                  services.map((svc) => {
+                    const isActive = selectedService?.id === svc.id;
+                    return (
+                      <TouchableOpacity
+                        key={svc.id}
+                        style={[s.serviceOption, isActive && s.serviceOptionActive]}
+                        onPress={() => {
+                          setSelectedService(isActive ? null : svc);
+                          setShowServicePicker(false);
+                        }}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={[s.serviceOptionText, isActive && s.serviceOptionTextActive]}>
+                          {svc.name}
+                        </Text>
+                        {isActive ? <Feather name="check" size={16} color={colors.primary} /> : null}
+                      </TouchableOpacity>
+                    );
+                  })
+                )}
+              </View>
+            )}
 
             <Text style={s.sectionLabel}>Quick Notes</Text>
             <View style={s.chipsContainer}>
@@ -328,8 +381,8 @@ export default function NotesModal({
         <View style={s.alertOverlay}>
           <View style={s.alertBox}>
             <Feather name="alert-circle" size={32} color={colors.warning} style={{ alignSelf: "center", marginBottom: 8 }} />
-            <Text style={s.alertTitle}>Notes Required</Text>
-            <Text style={s.alertMessage}>Please select at least one quick note or enter additional details before saving.</Text>
+            <Text style={s.alertTitle}>Details Required</Text>
+            <Text style={s.alertMessage}>Please select an onsite service, a quick note, or enter additional notes before saving.</Text>
             <TouchableOpacity style={s.alertButton} onPress={() => setShowNotesWarning(false)} activeOpacity={0.8}>
               <Text style={s.alertButtonText}>OK</Text>
             </TouchableOpacity>
@@ -377,6 +430,14 @@ const createStyles = (colors: any) =>
     totalLabel: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: colors.text },
     totalValue: { fontSize: 20, fontFamily: "Inter_700Bold", color: colors.success },
     sectionLabel: { fontSize: 13, fontFamily: "Inter_500Medium", color: colors.textSecondary, textTransform: "uppercase", letterSpacing: 0.5 },
+    serviceSelector: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: colors.surface, borderRadius: 4, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 14 },
+    serviceSelectorText: { fontSize: 15, fontFamily: "Inter_500Medium", color: colors.text },
+    serviceDropdown: { backgroundColor: colors.surface, borderRadius: 4, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
+    serviceOption: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.borderLight },
+    serviceOptionActive: { backgroundColor: colors.primaryLight },
+    serviceOptionText: { fontSize: 15, fontFamily: "Inter_400Regular", color: colors.text },
+    serviceOptionTextActive: { fontFamily: "Inter_600SemiBold", color: colors.primaryDark },
+    serviceEmptyText: { fontSize: 14, fontFamily: "Inter_400Regular", color: colors.textTertiary, padding: 16, textAlign: "center" },
     chipsContainer: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     chip: { flexDirection: "row", alignItems: "center", backgroundColor: colors.surfaceSecondary, borderRadius: 4, paddingHorizontal: 14, paddingVertical: 10, gap: 6, borderWidth: 1, borderColor: colors.border },
     chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },

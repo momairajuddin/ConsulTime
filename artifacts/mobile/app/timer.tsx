@@ -153,7 +153,7 @@ export default function TimerScreen() {
 
     const entry = {
       client_id: finalClient.id,
-      service_id: null,
+      service_id: data.selectedService?.id || null,
       start_time: notesModalData.roundedStart.toISOString(),
       end_time: notesModalData.roundedEnd.toISOString(),
       duration_minutes: notesModalData.actualMinutes,
