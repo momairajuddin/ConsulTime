@@ -76,48 +76,60 @@ function ClassicTabLayout() {
         name="index"
         options={{
           title: "Home",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="house" tintColor={color} size={24} />
+          tabBarActiveTintColor: colors.tabHomeColor,
+          tabBarIcon: ({ color, focused }) => {
+            const iconColor = focused ? colors.tabHomeColor : color;
+            return isIOS ? (
+              <SymbolView name="house" tintColor={iconColor} size={24} />
             ) : (
-              <Feather name="home" size={22} color={color} />
-            ),
+              <Feather name="home" size={22} color={iconColor} />
+            );
+          },
         }}
       />
       <Tabs.Screen
         name="clients"
         options={{
           title: "Clients",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="person.2" tintColor={color} size={24} />
+          tabBarActiveTintColor: colors.tabClientsColor,
+          tabBarIcon: ({ color, focused }) => {
+            const iconColor = focused ? colors.tabClientsColor : color;
+            return isIOS ? (
+              <SymbolView name="person.2" tintColor={iconColor} size={24} />
             ) : (
-              <Feather name="users" size={22} color={color} />
-            ),
+              <Feather name="users" size={22} color={iconColor} />
+            );
+          },
         }}
       />
       <Tabs.Screen
         name="summary"
         options={{
           title: "Summary",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="chart.bar" tintColor={color} size={24} />
+          tabBarActiveTintColor: colors.tabSummaryColor,
+          tabBarIcon: ({ color, focused }) => {
+            const iconColor = focused ? colors.tabSummaryColor : color;
+            return isIOS ? (
+              <SymbolView name="chart.bar" tintColor={iconColor} size={24} />
             ) : (
-              <Feather name="bar-chart-2" size={22} color={color} />
-            ),
+              <Feather name="bar-chart-2" size={22} color={iconColor} />
+            );
+          },
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
           title: "Settings",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="gearshape" tintColor={color} size={24} />
+          tabBarActiveTintColor: colors.tabSettingsColor,
+          tabBarIcon: ({ color, focused }) => {
+            const iconColor = focused ? colors.tabSettingsColor : color;
+            return isIOS ? (
+              <SymbolView name="gearshape" tintColor={iconColor} size={24} />
             ) : (
-              <Feather name="settings" size={22} color={color} />
-            ),
+              <Feather name="settings" size={22} color={iconColor} />
+            );
+          },
         }}
       />
     </Tabs>
