@@ -107,13 +107,8 @@ export default function TimerScreen() {
   };
 
   const confirmPause = () => {
-    pauseTimer(pauseReason.trim() || undefined);
-    setShowPauseReasonModal(false);
-    setPauseReason("");
-  };
-
-  const skipReasonAndPause = () => {
-    pauseTimer();
+    if (!pauseReason.trim()) return;
+    pauseTimer(pauseReason.trim());
     setShowPauseReasonModal(false);
     setPauseReason("");
   };
@@ -295,7 +290,7 @@ export default function TimerScreen() {
         <View style={s.modalOverlay}>
           <View style={s.pauseModal}>
             <Text style={s.pauseModalTitle}>Pause Timer</Text>
-            <Text style={s.pauseModalSubtitle}>Reason (optional)</Text>
+            <Text style={s.pauseModalSubtitle}>Reason (required)</Text>
             <TextInput
               style={s.pauseInput}
               value={pauseReason}
@@ -305,10 +300,10 @@ export default function TimerScreen() {
               autoFocus
             />
             <View style={s.pauseModalButtons}>
-              <TouchableOpacity style={s.pauseSkipBtn} onPress={skipReasonAndPause} activeOpacity={0.8}>
-                <Text style={s.pauseSkipText}>Skip</Text>
+              <TouchableOpacity style={s.pauseSkipBtn} onPress={() => { setShowPauseReasonModal(false); setPauseReason(""); }} activeOpacity={0.8}>
+                <Text style={s.pauseSkipText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={s.pauseConfirmBtn} onPress={confirmPause} activeOpacity={0.8}>
+              <TouchableOpacity style={[s.pauseConfirmBtn, !pauseReason.trim() && { opacity: 0.5 }]} onPress={confirmPause} activeOpacity={0.8} disabled={!pauseReason.trim()}>
                 <Text style={s.pauseConfirmText}>Pause</Text>
               </TouchableOpacity>
             </View>
