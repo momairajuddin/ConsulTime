@@ -50,7 +50,8 @@ Time tracking and billing app built with Expo (React Native).
 - **State management**: React Context (TimerContext, ClientsContext, LocationContext, AuthContext, ServicesContext) with AsyncStorage persistence. All data contexts (Timer, Clients, Services) are auth-reactive — they clear state on logout and reload fresh data on login/signup via `isAuthenticated` dependency.
 - **Authentication**: Email/password registration + login via API server (bcrypt + JWT). AuthContext provides `useAuth()` hook. Protected routing via `useSegments`/`router.replace` pattern in `_layout.tsx`. Token stored in AsyncStorage, validated via `/auth/me` on app start. Auto-logout on 401.
 - **Backend**: API server for auth + email. Supabase (configured via `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`), lazy-init to avoid crashes when not configured
-- **Geolocation**: expo-location foreground monitoring with proximity alerts (~150ft / 45.72m)
+- **Geolocation**: expo-location foreground monitoring with proximity alerts (~150ft / 45.72m). Auto-stop geofence: optional setting to prompt timer stop when user is >500ft (152.4m) from client address.
+- **Timer Limits**: Progressive limit system (8h initial → +4h extension → +2h extension, max 14h). Midnight auto-stop when timer crosses midnight.
 - **Theme**: Dark/Light mode with ThemeContext (`useTheme()` hook), toggle in Settings. Light: teal (#0D9488) primary. Dark: navy (#0F172A) bg, teal (#2DD4BF) primary. All screens use `createStyles(colors)` + `useMemo` pattern for dynamic theming. Preference persisted via AsyncStorage (`@theme_mode`)
 
 ### Screens
@@ -67,7 +68,7 @@ Time tracking and billing app built with Expo (React Native).
 - `contexts/ThemeContext.tsx` — ThemeProvider, useTheme hook (colors, mode, isDark, toggleTheme)
 - `contexts/TimerContext.tsx` — Timer state with pause/resume, time entries persistence, predefined notes CRUD, Supabase sync
 - `contexts/ClientsContext.tsx` — Client CRUD with AsyncStorage
-- `contexts/LocationContext.tsx` — Foreground location monitoring, proximity detection, cooldown after dismissal
+- `contexts/LocationContext.tsx` — Foreground location monitoring, proximity detection, cooldown after dismissal, geofence auto-stop (500ft / 152.4m threshold, persisted via `@auto_stop_geofence` AsyncStorage key)
 - `contexts/ServicesContext.tsx` — Onsite services CRUD with AsyncStorage
 - `components/ClientSelector.tsx` — Searchable client picker modal
 - `components/ManualTimeModal.tsx` — Manual start/end time entry

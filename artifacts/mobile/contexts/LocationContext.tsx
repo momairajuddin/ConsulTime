@@ -1,12 +1,15 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from "react";
 import * as Location from "expo-location";
-import { Alert, AppState, Platform } from "react-native";
+import { AppState, Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Client } from "@/lib/types";
 import { useClients } from "@/contexts/ClientsContext";
 
 const PROXIMITY_METERS = 45.72;
 const DISTANCE_FILTER_METERS = 30;
 const COOLDOWN_MS = 5 * 60 * 1000;
+const AUTO_STOP_DISTANCE_METERS = 152.4;
+const AUTO_STOP_SETTING_KEY = "@auto_stop_geofence";
 
 interface LocationContextValue {
   hasPermission: boolean | null;
@@ -15,6 +18,11 @@ interface LocationContextValue {
   requestPermission: () => Promise<boolean>;
   dismissNearbyClient: () => void;
   isMonitoring: boolean;
+  autoStopOnDistance: boolean;
+  setAutoStopOnDistance: (enabled: boolean) => void;
+  geofenceTriggered: boolean;
+  clearGeofenceTriggered: () => void;
+  setActiveTimerClient: (client: Client | null, running: boolean) => void;
 }
 
 const LocationContext = createContext<LocationContextValue | null>(null);
@@ -44,10 +52,48 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
   const [userLocation, setUserLocation] = useState<Location.LocationObjectCoords | null>(null);
   const [nearbyClient, setNearbyClient] = useState<Client | null>(null);
   const [isMonitoring, setIsMonitoring] = useState(false);
+  const [autoStopOnDistance, setAutoStopOnDistanceState] = useState(false);
+  const [geofenceTriggered, setGeofenceTriggered] = useState(false);
 
   const watchRef = useRef<Location.LocationSubscription | null>(null);
   const dismissedRef = useRef<Map<string, number>>(new Map());
   const appStateRef = useRef(AppState.currentState);
+  const autoStopRef = useRef(false);
+  const activeClientRef = useRef<Client | null>(null);
+  const timerRunningRef = useRef(false);
+  const geofenceFiredRef = useRef(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem(AUTO_STOP_SETTING_KEY).then((val) => {
+      const enabled = val === "true";
+      setAutoStopOnDistanceState(enabled);
+      autoStopRef.current = enabled;
+    });
+  }, []);
+
+  const setAutoStopOnDistance = useCallback((enabled: boolean) => {
+    setAutoStopOnDistanceState(enabled);
+    autoStopRef.current = enabled;
+    AsyncStorage.setItem(AUTO_STOP_SETTING_KEY, enabled ? "true" : "false");
+    if (!enabled) {
+      setGeofenceTriggered(false);
+      geofenceFiredRef.current = false;
+    }
+  }, []);
+
+  const clearGeofenceTriggered = useCallback(() => {
+    setGeofenceTriggered(false);
+    geofenceFiredRef.current = false;
+  }, []);
+
+  const setActiveTimerClient = useCallback((client: Client | null, running: boolean) => {
+    activeClientRef.current = client;
+    timerRunningRef.current = running;
+    if (!running) {
+      geofenceFiredRef.current = false;
+      setGeofenceTriggered(false);
+    }
+  }, []);
 
   const checkProximity = useCallback(
     (coords: Location.LocationObjectCoords) => {
@@ -74,6 +120,27 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
       }
 
       setNearbyClient(closestClient);
+
+      if (
+        autoStopRef.current &&
+        timerRunningRef.current &&
+        !geofenceFiredRef.current &&
+        activeClientRef.current
+      ) {
+        const ac = activeClientRef.current;
+        if (ac.latitude != null && ac.longitude != null) {
+          const dist = getDistanceMeters(
+            coords.latitude,
+            coords.longitude,
+            ac.latitude,
+            ac.longitude
+          );
+          if (dist > AUTO_STOP_DISTANCE_METERS) {
+            geofenceFiredRef.current = true;
+            setGeofenceTriggered(true);
+          }
+        }
+      }
     },
     [clients]
   );
@@ -175,6 +242,11 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
         requestPermission,
         dismissNearbyClient,
         isMonitoring,
+        autoStopOnDistance,
+        setAutoStopOnDistance,
+        geofenceTriggered,
+        clearGeofenceTriggered,
+        setActiveTimerClient,
       }}
     >
       {children}

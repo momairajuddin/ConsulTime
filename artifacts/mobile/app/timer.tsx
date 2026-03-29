@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   View,
   Text,
@@ -17,6 +17,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTimer } from "@/contexts/TimerContext";
 import { useClients } from "@/contexts/ClientsContext";
+import { useLocation } from "@/contexts/LocationContext";
 import { formatElapsedSeconds, calculateTotalAmount } from "@/lib/billing";
 import NotesModal, { type NotesSubmitData } from "@/components/NotesModal";
 
@@ -38,6 +39,7 @@ export default function TimerScreen() {
     predefinedNotes,
   } = useTimer();
   const { clients } = useClients();
+  const { geofenceTriggered, clearGeofenceTriggered, setActiveTimerClient } = useLocation();
   const { subscription, upgradeTier } = useAuth();
   const [showPaywall, setShowPaywall] = useState(false);
   const [paywallUpgrading, setPaywallUpgrading] = useState(false);
@@ -58,6 +60,29 @@ export default function TimerScreen() {
   const client = timerState.selectedClient;
   const clientName = client?.name ?? "Unknown";
   const hourlyRate = client?.hourly_rate ?? 0;
+
+  useEffect(() => {
+    setActiveTimerClient(client ?? null, timerState.isRunning);
+  }, [client, timerState.isRunning, setActiveTimerClient]);
+
+  const handleGeofenceStop = () => {
+    clearGeofenceTriggered();
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    const result = stopTimer();
+    if (result && client) {
+      setNotesModalData({
+        roundedStart: result.roundedStart,
+        roundedEnd: result.roundedEnd,
+        actualMinutes: result.actualMinutes,
+        billableMinutes: result.billableMinutes,
+        pauses: result.pauses,
+      });
+    }
+  };
+
+  const handleGeofenceDismiss = () => {
+    clearGeofenceTriggered();
+  };
 
   const handlePause = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -411,6 +436,34 @@ export default function TimerScreen() {
               activeOpacity={0.8}
             >
               <Text style={s.pauseConfirmText}>Stop & Finalize</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={geofenceTriggered} animationType="fade" transparent>
+        <View style={s.modalOverlay}>
+          <View style={[s.pauseModal, { gap: 12, maxWidth: 360 }]}>
+            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: "#FEE2E2", justifyContent: "center", alignItems: "center", alignSelf: "center" }}>
+              <Feather name="map-pin" size={32} color={colors.error} />
+            </View>
+            <Text style={[s.pauseModalTitle, { textAlign: "center" }]}>Too Far From Client</Text>
+            <Text style={[s.pauseModalSubtitle, { textAlign: "center" }]}>
+              You are more than 500 feet away from {clientName}'s location. Would you like to stop the timer?
+            </Text>
+            <TouchableOpacity
+              style={[s.pauseConfirmBtn, { backgroundColor: colors.error, width: "100%" }]}
+              onPress={handleGeofenceStop}
+              activeOpacity={0.8}
+            >
+              <Text style={s.pauseConfirmText}>Stop Timer</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[s.pauseConfirmBtn, { backgroundColor: colors.surfaceSecondary, width: "100%" }]}
+              onPress={handleGeofenceDismiss}
+              activeOpacity={0.8}
+            >
+              <Text style={[s.pauseConfirmText, { color: colors.text }]}>Dismiss</Text>
             </TouchableOpacity>
           </View>
         </View>

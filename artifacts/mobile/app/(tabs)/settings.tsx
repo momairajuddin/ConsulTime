@@ -38,7 +38,7 @@ export default function SettingsScreen() {
   const { logout, user, subscription, refreshSubscription, upgradeTier, cancelSubscription } = useAuth();
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [upgrading, setUpgrading] = useState(false);
-  const { hasPermission, isMonitoring, requestPermission } = useLocation();
+  const { hasPermission, isMonitoring, requestPermission, autoStopOnDistance, setAutoStopOnDistance } = useLocation();
   const { clients, addClient, updateClient, deleteClient } = useClients();
   const { timeEntries, predefinedNotes, addPredefinedNote, deletePredefinedNote } = useTimer();
   const { services, addService, deleteService } = useServices();
@@ -620,6 +620,30 @@ export default function SettingsScreen() {
           colors={colors}
           s={s}
         />
+        <View style={s.settingsRow}>
+          <View style={s.iconContainer}>
+            <Feather name="navigation" size={18} color={colors.primary} />
+          </View>
+          <View style={[s.settingsContent, { flex: 1 }]}>
+            <Text style={s.settingsTitle}>Auto-Stop by Distance</Text>
+            <Text style={s.settingsSubtitle}>Stop timer if more than 500 ft from client</Text>
+          </View>
+          <Switch
+            value={autoStopOnDistance}
+            onValueChange={(val) => {
+              if (val && !hasPermission) {
+                requestPermission().then((granted) => {
+                  if (granted) setAutoStopOnDistance(true);
+                  else showAlert("Permission Required", "Location access is needed for the distance auto-stop feature.");
+                });
+              } else {
+                setAutoStopOnDistance(val);
+              }
+            }}
+            trackColor={{ false: colors.border, true: colors.primary + "80" }}
+            thumbColor={autoStopOnDistance ? colors.primary : colors.surfaceSecondary}
+          />
+        </View>
         <SettingsRow
           icon="share-2"
           title="Share App"
