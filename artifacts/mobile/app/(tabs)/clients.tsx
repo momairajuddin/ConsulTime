@@ -149,7 +149,7 @@ export default function ClientsScreen() {
       />
 
       <TouchableOpacity
-        style={[s.fab, { bottom: Platform.OS === "web" ? 80 : insets.bottom + 90 }]}
+        style={[s.fab, { bottom: Platform.OS === "web" ? 100 : insets.bottom + 90 }]}
         onPress={() => setShowAddModal(true)}
         activeOpacity={0.8}
         testID="add-client-btn"
