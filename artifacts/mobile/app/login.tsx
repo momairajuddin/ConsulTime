@@ -89,7 +89,7 @@ export default function LoginScreen() {
           <View style={s.iconCircle}>
             <Feather name="clock" size={40} color="#fff" />
           </View>
-          <Text style={s.title}>Time Tracker</Text>
+          <Text style={s.title}>ConsulTime</Text>
           <Text style={s.subtitle}>
             {isSignUp ? "Create your account" : "Welcome back"}
           </Text>

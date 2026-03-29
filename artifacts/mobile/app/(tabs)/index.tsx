@@ -315,7 +315,7 @@ export default function HomeScreen() {
             <View style={{ width: 64, height: 64, borderRadius: 6, backgroundColor: colors.primaryLight, alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
               <Feather name="check-circle" size={32} color={colors.primary} />
             </View>
-            <Text style={s.paywallTitle}>Welcome to Time Tracker!</Text>
+            <Text style={s.paywallTitle}>Welcome to ConsulTime!</Text>
             <Text style={[s.paywallMessage, { marginBottom: 16 }]}>
               Your account is ready. Choose a plan to get started:
             </Text>

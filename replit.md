@@ -24,8 +24,8 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 artifacts-monorepo/
 ├── artifacts/              # Deployable applications
 │   ├── api-server/         # Express API server
-│   ├── dashboard/          # React + Vite web dashboard (Time Tracker Dashboard)
-│   └── mobile/             # Expo React Native mobile app (Time Tracker)
+│   ├── dashboard/          # React + Vite web dashboard (ConsulTime Dashboard)
+│   └── mobile/             # Expo React Native mobile app (ConsulTime)
 ├── lib/                    # Shared libraries
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
@@ -95,7 +95,7 @@ SQL schema at `supabase/schema.sql` with tables:
 
 ## Web Dashboard (`artifacts/dashboard`)
 
-React + Vite web dashboard for the Time Tracker app. Shares the same backend API and database as the mobile app.
+React + Vite web dashboard for the ConsulTime app. Shares the same backend API and database as the mobile app.
 
 ### Stack
 - **Frontend**: React 19, Vite 7, TypeScript

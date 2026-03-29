@@ -99,7 +99,7 @@ export default function SettingsScreen() {
   const handleShareApp = async () => {
     try {
       await Share.share({
-        message: "Check out Time Tracker — a simple app for tracking billable hours!",
+        message: "Check out ConsulTime — a simple app for tracking billable hours!",
       });
     } catch {}
   };
@@ -647,7 +647,7 @@ export default function SettingsScreen() {
         <SettingsRow
           icon="share-2"
           title="Share App"
-          subtitle="Tell others about Time Tracker"
+          subtitle="Tell others about ConsulTime"
           onPress={handleShareApp}
           colors={colors}
           s={s}
@@ -700,7 +700,7 @@ export default function SettingsScreen() {
       </View>
 
       <View style={s.aboutCard}>
-        <Text style={s.appName}>Time Tracker</Text>
+        <Text style={s.appName}>ConsulTime</Text>
         <Text style={s.version}>Version 1.0.0</Text>
       </View>
 
