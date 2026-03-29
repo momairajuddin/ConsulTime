@@ -55,8 +55,9 @@ authRouter.post("/auth/register", async (req: Request, res: Response) => {
       user: { id: user.id, email: user.email },
       token,
     });
-  } catch (error: any) {
-    console.error("[AUTH] Registration error:", error.message);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    console.error("[AUTH] Registration error:", message);
     res.status(500).json({ success: false, error: "Registration failed. Please try again." });
   }
 });
@@ -92,8 +93,9 @@ authRouter.post("/auth/login", async (req: Request, res: Response) => {
       user: { id: user.id, email: user.email },
       token,
     });
-  } catch (error: any) {
-    console.error("[AUTH] Login error:", error.message);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    console.error("[AUTH] Login error:", message);
     res.status(500).json({ success: false, error: "Login failed. Please try again." });
   }
 });
@@ -116,7 +118,7 @@ authRouter.get("/auth/me", async (req: Request, res: Response) => {
     }
 
     res.json({ success: true, user: result.rows[0] });
-  } catch (error: any) {
+  } catch {
     res.status(401).json({ success: false, error: "Invalid or expired token" });
   }
 });

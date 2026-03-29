@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { apiRequest } from "@/lib/api";
 import type { Client } from "@/lib/types";
 
 interface ClientsContextValue {
@@ -12,116 +12,76 @@ interface ClientsContextValue {
 }
 
 const ClientsContext = createContext<ClientsContextValue | null>(null);
-const CLIENTS_STORAGE_KEY = "@clients";
-
-const SAMPLE_CLIENTS: Client[] = [
-  {
-    id: "1",
-    name: "Acme Corporation",
-    address: "123 Business Ave",
-    phone: "(555) 123-4567",
-    hourly_rate: 150,
-    travel_rate: 50,
-    latitude: null,
-    longitude: null,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: "2",
-    name: "TechStart Inc",
-    address: "456 Innovation Dr",
-    phone: "(555) 987-6543",
-    hourly_rate: 125,
-    travel_rate: 40,
-    latitude: null,
-    longitude: null,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: "3",
-    name: "Global Solutions LLC",
-    address: "789 Enterprise Blvd",
-    phone: "(555) 456-7890",
-    hourly_rate: 175,
-    travel_rate: 60,
-    latitude: null,
-    longitude: null,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-];
 
 export function ClientsProvider({ children }: { children: React.ReactNode }) {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const loadClients = async () => {
+  const loadClients = useCallback(async () => {
     try {
-      const json = await AsyncStorage.getItem(CLIENTS_STORAGE_KEY);
-      if (json) {
-        setClients(JSON.parse(json));
-      } else {
-        setClients(SAMPLE_CLIENTS);
-        await AsyncStorage.setItem(CLIENTS_STORAGE_KEY, JSON.stringify(SAMPLE_CLIENTS));
+      setLoading(true);
+      const data = await apiRequest<{ success: boolean; clients: Client[] }>("/clients");
+      if (data.success) {
+        setClients(data.clients);
       }
-    } catch {
-      setClients(SAMPLE_CLIENTS);
+    } catch (err) {
+      console.error("[CLIENTS] Failed to load from API:", err);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadClients();
-  }, []);
-
-  const persist = async (updated: Client[]) => {
-    try {
-      await AsyncStorage.setItem(CLIENTS_STORAGE_KEY, JSON.stringify(updated));
-    } catch {}
-  };
+  }, [loadClients]);
 
   const addClient = useCallback(
-    (client: Omit<Client, "id" | "created_at" | "updated_at">) => {
-      const newClient: Client = {
-        ...client,
-        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-      setClients((prev) => {
-        const next = [...prev, newClient];
-        persist(next);
-        return next;
-      });
+    async (client: Omit<Client, "id" | "created_at" | "updated_at">) => {
+      try {
+        const data = await apiRequest<{ success: boolean; client: Client }>("/clients", {
+          method: "POST",
+          body: JSON.stringify(client),
+        });
+        if (data.success) {
+          setClients((prev) => [...prev, data.client]);
+        }
+      } catch (err) {
+        console.error("[CLIENTS] Failed to add client:", err);
+      }
     },
     []
   );
 
-  const updateClient = useCallback((id: string, updates: Partial<Client>) => {
-    setClients((prev) => {
-      const next = prev.map((c) =>
-        c.id === id ? { ...c, ...updates, updated_at: new Date().toISOString() } : c
-      );
-      persist(next);
-      return next;
-    });
+  const updateClient = useCallback(async (id: string, updates: Partial<Client>) => {
+    try {
+      const data = await apiRequest<{ success: boolean; client: Client }>(`/clients/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(updates),
+      });
+      if (data.success) {
+        setClients((prev) => prev.map((c) => (c.id === id ? data.client : c)));
+      }
+    } catch (err) {
+      console.error("[CLIENTS] Failed to update client:", err);
+    }
   }, []);
 
-  const deleteClient = useCallback((id: string) => {
-    setClients((prev) => {
-      const next = prev.filter((c) => c.id !== id);
-      persist(next);
-      return next;
-    });
+  const deleteClient = useCallback(async (id: string) => {
+    try {
+      const data = await apiRequest<{ success: boolean }>(`/clients/${id}`, {
+        method: "DELETE",
+      });
+      if (data.success) {
+        setClients((prev) => prev.filter((c) => c.id !== id));
+      }
+    } catch (err) {
+      console.error("[CLIENTS] Failed to delete client:", err);
+    }
   }, []);
 
   const refreshClients = useCallback(() => {
-    setLoading(true);
     loadClients();
-  }, []);
+  }, [loadClients]);
 
   return (
     <ClientsContext.Provider value={{ clients, loading, addClient, updateClient, deleteClient, refreshClients }}>

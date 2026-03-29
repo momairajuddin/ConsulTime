@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { supabase } from "@/lib/supabase";
+import { apiRequest } from "@/lib/api";
 import {
   roundStartDown,
   roundEndUp,
@@ -40,8 +40,6 @@ interface TimerContextValue {
 const TimerContext = createContext<TimerContextValue | null>(null);
 
 const TIMER_STORAGE_KEY = "@timer_state_v2";
-const ENTRIES_STORAGE_KEY = "@time_entries";
-const NOTES_STORAGE_KEY = "@predefined_notes";
 
 const DEFAULT_PREDEFINED_NOTES = [
   "Regular session",
@@ -66,28 +64,46 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   });
   const [timeEntries, setTimeEntries] = useState<TimeEntry[]>([]);
   const [predefinedNotes, setPredefinedNotes] = useState<string[]>(DEFAULT_PREDEFINED_NOTES);
+  const [predefinedNotesMap, setPredefinedNotesMap] = useState<Map<string, string>>(new Map());
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     loadPersistedState();
+    loadTimeEntriesFromApi();
+    loadPredefinedNotesFromApi();
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
   }, []);
 
+  const loadTimeEntriesFromApi = async () => {
+    try {
+      const data = await apiRequest<{ success: boolean; timeEntries: TimeEntry[] }>("/time-entries");
+      if (data.success) {
+        setTimeEntries(data.timeEntries);
+      }
+    } catch (err) {
+      console.error("[TIMER] Failed to load time entries from API:", err);
+    }
+  };
+
+  const loadPredefinedNotesFromApi = async () => {
+    try {
+      const data = await apiRequest<{ success: boolean; notes: { id: string; text: string }[] }>("/predefined-notes");
+      if (data.success && data.notes.length > 0) {
+        const texts = data.notes.map((n) => n.text);
+        const noteMap = new Map(data.notes.map((n) => [n.text, n.id]));
+        setPredefinedNotes(texts);
+        setPredefinedNotesMap(noteMap);
+      }
+    } catch (err) {
+      console.error("[TIMER] Failed to load predefined notes from API:", err);
+    }
+  };
+
   const loadPersistedState = async () => {
     try {
-      const [timerJson, entriesJson, notesJson] = await Promise.all([
-        AsyncStorage.getItem(TIMER_STORAGE_KEY),
-        AsyncStorage.getItem(ENTRIES_STORAGE_KEY),
-        AsyncStorage.getItem(NOTES_STORAGE_KEY),
-      ]);
-      if (entriesJson) {
-        setTimeEntries(JSON.parse(entriesJson));
-      }
-      if (notesJson) {
-        setPredefinedNotes(JSON.parse(notesJson));
-      }
+      const timerJson = await AsyncStorage.getItem(TIMER_STORAGE_KEY);
       if (timerJson) {
         const saved = JSON.parse(timerJson);
         if (saved.startTime) {
@@ -134,12 +150,6 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   const persistTimerState = async (state: Partial<TimerState>) => {
     try {
       await AsyncStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify(state));
-    } catch {}
-  };
-
-  const persistEntries = async (entries: TimeEntry[]) => {
-    try {
-      await AsyncStorage.setItem(ENTRIES_STORAGE_KEY, JSON.stringify(entries));
     } catch {}
   };
 
@@ -293,70 +303,65 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
   const saveTimeEntryToSupabase = useCallback(async (entry: TimeEntry): Promise<boolean> => {
     try {
-      const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
-      if (!supabaseUrl) return false;
-
-      const { error } = await supabase.from("time_entries").insert({
-        id: entry.id,
-        client_id: entry.client_id,
-        service_id: entry.service_id,
-        start_time: entry.start_time,
-        end_time: entry.end_time,
-        duration_minutes: entry.duration_minutes,
-        billable_minutes: entry.billable_minutes,
-        total_amount: entry.total_amount,
-        notes: entry.notes,
-        travel_time_minutes: entry.travel_time_minutes,
-        expenses: entry.expenses,
-        pauses: entry.pauses ?? [],
-        created_at: entry.created_at,
-        updated_at: entry.updated_at,
+      const data = await apiRequest<{ success: boolean }>("/time-entries", {
+        method: "POST",
+        body: JSON.stringify(entry),
       });
-      return !error;
+      return data.success;
     } catch {
       return false;
     }
   }, []);
 
   const addTimeEntry = useCallback((entry: TimeEntry) => {
-    setTimeEntries((prev) => {
-      const next = [entry, ...prev];
-      persistEntries(next);
-      return next;
-    });
+    setTimeEntries((prev) => [entry, ...prev]);
     saveTimeEntryToSupabase(entry);
   }, [saveTimeEntryToSupabase]);
 
-  const deleteTimeEntry = useCallback((id: string) => {
-    setTimeEntries((prev) => {
-      const next = prev.filter((e) => e.id !== id);
-      persistEntries(next);
-      return next;
-    });
-  }, []);
-
-  const persistNotes = async (notes: string[]) => {
+  const deleteTimeEntry = useCallback(async (id: string) => {
     try {
-      await AsyncStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
-    } catch {}
-  };
-
-  const addPredefinedNote = useCallback((note: string) => {
-    setPredefinedNotes((prev) => {
-      if (prev.includes(note)) return prev;
-      const next = [...prev, note];
-      persistNotes(next);
-      return next;
-    });
+      await apiRequest(`/time-entries/${id}`, { method: "DELETE" });
+      setTimeEntries((prev) => prev.filter((e) => e.id !== id));
+    } catch (err) {
+      console.error("[TIMER] Failed to delete time entry:", err);
+      setTimeEntries((prev) => prev.filter((e) => e.id !== id));
+    }
   }, []);
 
-  const deletePredefinedNote = useCallback((note: string) => {
-    setPredefinedNotes((prev) => {
-      const next = prev.filter((n) => n !== note);
-      persistNotes(next);
+  const addPredefinedNote = useCallback(async (note: string) => {
+    try {
+      const data = await apiRequest<{ success: boolean; note: { id: string; text: string } }>("/predefined-notes", {
+        method: "POST",
+        body: JSON.stringify({ text: note }),
+      });
+      if (data.success) {
+        setPredefinedNotes((prev) => {
+          if (prev.includes(note)) return prev;
+          return [...prev, note];
+        });
+        setPredefinedNotesMap((prev) => new Map(prev).set(note, data.note.id));
+      }
+    } catch (err) {
+      console.error("[TIMER] Failed to add predefined note:", err);
+    }
+  }, []);
+
+  const deletePredefinedNote = useCallback(async (note: string) => {
+    const noteId = predefinedNotesMap.get(note);
+    if (noteId) {
+      try {
+        await apiRequest(`/predefined-notes/${noteId}`, { method: "DELETE" });
+      } catch (err) {
+        console.error("[TIMER] Failed to delete predefined note:", err);
+      }
+    }
+    setPredefinedNotes((prev) => prev.filter((n) => n !== note));
+    setPredefinedNotesMap((prev) => {
+      const next = new Map(prev);
+      next.delete(note);
       return next;
     });
-  }, []);
+  }, [predefinedNotesMap]);
 
   return (
     <TimerContext.Provider

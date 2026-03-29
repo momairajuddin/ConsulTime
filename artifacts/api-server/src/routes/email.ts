@@ -95,8 +95,9 @@ emailRouter.post("/send-email", async (req: Request, res: Response) => {
       success: true,
       messageId: info.messageId,
     });
-  } catch (error: any) {
-    console.error("[EMAIL] Failed to send:", error.message);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    console.error("[EMAIL] Failed to send:", message);
     res.status(500).json({
       success: false,
       error: "Failed to send email. Please check SMTP configuration.",

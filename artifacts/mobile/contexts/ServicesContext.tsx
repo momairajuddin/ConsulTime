@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { apiRequest } from "@/lib/api";
 import type { Service } from "@/lib/types";
 
 interface ServicesContextValue {
@@ -7,74 +7,76 @@ interface ServicesContextValue {
   addService: (name: string, defaultRate: number) => void;
   updateService: (id: string, updates: Partial<Service>) => void;
   deleteService: (id: string) => void;
+  refreshServices: () => void;
 }
 
 const ServicesContext = createContext<ServicesContextValue | null>(null);
-const SERVICES_STORAGE_KEY = "@services";
-
-const DEFAULT_SERVICES: Service[] = [
-  { id: "1", name: "Consultation", default_rate: 150, created_at: new Date().toISOString() },
-  { id: "2", name: "On-site Visit", default_rate: 175, created_at: new Date().toISOString() },
-  { id: "3", name: "Emergency Call", default_rate: 250, created_at: new Date().toISOString() },
-];
 
 export function ServicesProvider({ children }: { children: React.ReactNode }) {
   const [services, setServices] = useState<Service[]>([]);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const json = await AsyncStorage.getItem(SERVICES_STORAGE_KEY);
-        if (json) {
-          setServices(JSON.parse(json));
-        } else {
-          setServices(DEFAULT_SERVICES);
-          await AsyncStorage.setItem(SERVICES_STORAGE_KEY, JSON.stringify(DEFAULT_SERVICES));
-        }
-      } catch {
-        setServices(DEFAULT_SERVICES);
-      }
-    })();
-  }, []);
-
-  const persist = async (updated: Service[]) => {
+  const loadServices = useCallback(async () => {
     try {
-      await AsyncStorage.setItem(SERVICES_STORAGE_KEY, JSON.stringify(updated));
-    } catch {}
-  };
-
-  const addService = useCallback((name: string, defaultRate: number) => {
-    const newService: Service = {
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-      name,
-      default_rate: defaultRate,
-      created_at: new Date().toISOString(),
-    };
-    setServices((prev) => {
-      const next = [...prev, newService];
-      persist(next);
-      return next;
-    });
+      const data = await apiRequest<{ success: boolean; services: Service[] }>("/services");
+      if (data.success) {
+        setServices(data.services);
+      }
+    } catch (err) {
+      console.error("[SERVICES] Failed to load from API:", err);
+    }
   }, []);
 
-  const updateService = useCallback((id: string, updates: Partial<Service>) => {
-    setServices((prev) => {
-      const next = prev.map((s) => (s.id === id ? { ...s, ...updates } : s));
-      persist(next);
-      return next;
-    });
+  useEffect(() => {
+    loadServices();
+  }, [loadServices]);
+
+  const addService = useCallback(async (name: string, defaultRate: number) => {
+    try {
+      const data = await apiRequest<{ success: boolean; service: Service }>("/services", {
+        method: "POST",
+        body: JSON.stringify({ name, default_rate: defaultRate }),
+      });
+      if (data.success) {
+        setServices((prev) => [...prev, data.service]);
+      }
+    } catch (err) {
+      console.error("[SERVICES] Failed to add service:", err);
+    }
   }, []);
 
-  const deleteService = useCallback((id: string) => {
-    setServices((prev) => {
-      const next = prev.filter((s) => s.id !== id);
-      persist(next);
-      return next;
-    });
+  const updateService = useCallback(async (id: string, updates: Partial<Service>) => {
+    try {
+      const data = await apiRequest<{ success: boolean; service: Service }>(`/services/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(updates),
+      });
+      if (data.success) {
+        setServices((prev) => prev.map((s) => (s.id === id ? data.service : s)));
+      }
+    } catch (err) {
+      console.error("[SERVICES] Failed to update service:", err);
+    }
   }, []);
+
+  const deleteService = useCallback(async (id: string) => {
+    try {
+      const data = await apiRequest<{ success: boolean }>(`/services/${id}`, {
+        method: "DELETE",
+      });
+      if (data.success) {
+        setServices((prev) => prev.filter((s) => s.id !== id));
+      }
+    } catch (err) {
+      console.error("[SERVICES] Failed to delete service:", err);
+    }
+  }, []);
+
+  const refreshServices = useCallback(() => {
+    loadServices();
+  }, [loadServices]);
 
   return (
-    <ServicesContext.Provider value={{ services, addService, updateService, deleteService }}>
+    <ServicesContext.Provider value={{ services, addService, updateService, deleteService, refreshServices }}>
       {children}
     </ServicesContext.Provider>
   );

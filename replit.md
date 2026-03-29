@@ -24,6 +24,7 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 artifacts-monorepo/
 ├── artifacts/              # Deployable applications
 │   ├── api-server/         # Express API server
+│   ├── dashboard/          # React + Vite web dashboard (Time Tracker Dashboard)
 │   └── mobile/             # Expo React Native mobile app (Time Tracker)
 ├── lib/                    # Shared libraries
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
@@ -90,6 +91,59 @@ SQL schema at `supabase/schema.sql` with tables:
 - `time_entries` — work sessions with duration, billing, notes
 - `services` — service catalog with default rates
 - `predefined_notes` — quick-select note templates
+
+## Web Dashboard (`artifacts/dashboard`)
+
+React + Vite web dashboard for the Time Tracker app. Shares the same backend API and database as the mobile app.
+
+### Stack
+- **Frontend**: React 19, Vite 7, TypeScript
+- **UI**: shadcn/ui components, Tailwind CSS, Lucide icons
+- **State**: TanStack React Query for server state
+- **Routing**: Wouter (lightweight React router)
+- **Charts**: Recharts
+- **Auth**: JWT stored in localStorage, validated via `/api/auth/me`
+
+### Pages
+- `/login` — Email/password login form
+- `/register` — Account registration
+- `/` — Dashboard with stats cards (clients, hours, revenue, invoices) and activity chart
+- `/clients` — Client CRUD with table view and dialog forms
+- `/services` — Service CRUD with table view
+- `/time-entries` — Time entries list with filters (client, date range)
+- `/invoices` — Invoice list with status badges
+- `/invoices/new` — Create invoice with line items, auto-populate from time entries
+- `/invoices/:id` — Invoice preview with print and email send
+
+### Key Files
+- `src/App.tsx` — Route definitions, QueryClient setup, auth expired handler
+- `src/lib/api-client.ts` — Fetch wrapper with JWT auth, 401 handling, type definitions
+- `src/hooks/use-auth.ts` — Auth hook (login, register, logout, user query)
+- `src/hooks/use-clients.ts` — Client CRUD hooks
+- `src/hooks/use-services.ts` — Service CRUD hooks
+- `src/hooks/use-time-entries.ts` — Time entries query hooks
+- `src/hooks/use-invoices.ts` — Invoice CRUD + email send hooks
+- `src/components/layout/AppLayout.tsx` — Sidebar navigation + auth guard
+
+### API Routes (user-scoped, require JWT)
+- `GET/POST /api/clients` — List/create clients
+- `PUT/DELETE /api/clients/:id` — Update/delete client
+- `GET/POST /api/services` — List/create services
+- `PUT/DELETE /api/services/:id` — Update/delete service
+- `GET/POST /api/time-entries` — List/create time entries (supports ?client_id, ?start_date, ?end_date filters)
+- `DELETE /api/time-entries/:id` — Delete time entry
+- `GET/POST /api/invoices` — List/create invoices
+- `GET/PUT/DELETE /api/invoices/:id` — Get/update/delete invoice
+- `GET /api/invoices/next-number` — Next sequential invoice number
+- `GET/POST /api/predefined-notes` — List/create notes
+- `DELETE /api/predefined-notes/:id` — Delete note
+
+### Database Tables (all have user_id FK)
+- `clients` — name, address, phone, hourly_rate, latitude, longitude
+- `services` — name, default_rate
+- `time_entries` — client_id, service_id, start_time, end_time, duration_minutes, billable_minutes, total_amount, notes, pauses, travel_time_minutes, expenses
+- `predefined_notes` — text
+- `invoices` — client_id, invoice_number, date, due_date, subtotal, tax_rate, tax_amount, discount, total, notes, status, line_items, sent_at
 
 ## TypeScript & Composite Projects
 

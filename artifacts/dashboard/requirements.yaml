@@ -1,0 +1,18 @@
+packages:
+  "framer-motion": "For page transitions and polished micro-interactions"
+  "recharts": "For dashboard charts and data visualization"
+  "date-fns": "For easy date formatting and manipulation"
+  "react-hook-form": "For robust form state management"
+  "@hookform/resolvers": "For integrating Zod with react-hook-form"
+  "zod": "For runtime type validation of forms"
+  "lucide-react": "For beautiful consistent icons"
+
+images:
+  - path: "artifacts/dashboard/public/images/auth-bg.png"
+    description: "Abstract soft gradient mesh in teal, slate, and deep blue, professional corporate feel"
+    aspect_ratio: "16:9"
+
+notes:
+  - API base is "/api"
+  - JWT tokens are stored in localStorage as "auth_token"
+  - React Query handles caching and state synchronization
