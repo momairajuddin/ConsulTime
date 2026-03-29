@@ -123,27 +123,25 @@ export default function TimerScreen() {
       updated_at: new Date().toISOString(),
     });
     setNotesModalData(null);
-    router.back();
+    router.replace("/(tabs)");
   };
 
   const handleNotesClose = () => {
     setNotesModalData(null);
-    router.back();
+    router.replace("/(tabs)");
   };
+
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
   const handleCancel = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert("Cancel Timer", "Are you sure you want to cancel without saving?", [
-      { text: "Keep Running", style: "cancel" },
-      {
-        text: "Cancel Timer",
-        style: "destructive",
-        onPress: () => {
-          resetTimer();
-          router.back();
-        },
-      },
-    ]);
+    setShowCancelConfirm(true);
+  };
+
+  const confirmCancel = () => {
+    setShowCancelConfirm(false);
+    resetTimer();
+    router.replace("/(tabs)");
   };
 
   const webTopPadding = Platform.OS === "web" ? 67 : 0;
@@ -319,6 +317,23 @@ export default function TimerScreen() {
           allowClientSwitch
         />
       ) : null}
+
+      <Modal visible={showCancelConfirm} animationType="fade" transparent>
+        <View style={s.modalOverlay}>
+          <View style={s.pauseModal}>
+            <Text style={s.pauseModalTitle}>Cancel Timer</Text>
+            <Text style={s.pauseModalSubtitle}>Are you sure you want to cancel without saving?</Text>
+            <View style={s.pauseModalButtons}>
+              <TouchableOpacity style={s.pauseSkipBtn} onPress={() => setShowCancelConfirm(false)} activeOpacity={0.8}>
+                <Text style={s.pauseSkipText}>Keep Running</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[s.pauseConfirmBtn, { backgroundColor: colors.error }]} onPress={confirmCancel} activeOpacity={0.8}>
+                <Text style={s.pauseConfirmText}>Cancel Timer</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
